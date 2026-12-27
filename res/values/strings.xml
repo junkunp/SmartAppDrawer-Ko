@@ -12,8 +12,8 @@
     <string name="shortcut_ai_long">启动 AI 增量智能分类</string>
 
     <!-- 开源仓库与自愿赞助配置（留空则自动隐藏对应入口；放入 res/drawable/qr_wechat.png 或 qr_alipay.png 会自动显示赞赏码） -->
-    <string name="github_repo_url"></string>
-    <string name="sponsor_github_url"></string>
+    <string name="github_repo_url">https://github.com/feiflyfly/SmartAppDrawer</string>
+    <string name="sponsor_github_url">https://github.com/feiflyfly/SmartAppDrawer#支持项目</string>
     <string name="sponsor_afdian_url"></string>
     <string name="sponsor_coffee_url"></string>
     <string name="sponsor_note">本项目完全免费、开源、无广告。如果它帮你省了找应用的时间，欢迎自愿支持开发，或去 GitHub 点个 Star！</string>
