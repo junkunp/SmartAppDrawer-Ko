@@ -5,11 +5,9 @@
 
 ## 截图预览
 
-> 发布前将干净的真机截图放到 `docs/` 目录（注意裁剪状态栏隐私通知），即可在此处自动显示：
-
-| 首页与细分分类 | 多标签与等高布局 | 搜索 / 壁纸模糊 |
+| 首页与细分分类 | 更多工具 | 设置 |
 | :---: | :---: | :---: |
-| `docs/screenshot_1.jpg` | `docs/screenshot_2.jpg` | `docs/screenshot_3.jpg` |
+| <img src="docs/screenshot_1.jpg" width="240" alt="首页与细分分类" /> | <img src="docs/screenshot_2.jpg" width="240" alt="更多工具" /> | <img src="docs/screenshot_3.jpg" width="240" alt="设置" /> |
 
 ## 核心特性
 
