@@ -5,6 +5,8 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -16,6 +18,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -118,27 +121,40 @@ final class DialogsController {
 
         // Appearance
         root.addView(sectionLabel("外观与壁纸模糊"));
+        TextView presetStatusLbl = new TextView(activity);
+        presetStatusLbl.setTextSize(12);
+        presetStatusLbl.setTextColor(th.colorSub);
+        presetStatusLbl.setPadding(0, 0, 0, th.dp(activity, 6));
+        root.addView(presetStatusLbl);
+
+        LinearLayout presetRow = new LinearLayout(activity);
+        presetRow.setOrientation(LinearLayout.HORIZONTAL);
+        presetRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        prLp.bottomMargin = th.dp(activity, 6);
+        root.addView(presetRow, prLp);
+
+        TextView pBest = presetChip("视觉最佳(默认)");
+        TextView pWall = presetChip("壁纸毛玻璃");
+        TextView pFlat = presetChip("极简纯净");
+        presetRow.addView(pBest, presetChipLp(th, true));
+        presetRow.addView(pWall, presetChipLp(th, true));
+        presetRow.addView(pFlat, presetChipLp(th, false));
+
         Switch glassSw = new Switch(activity);
         glassSw.setText("玻璃拟态卡片");
         glassSw.setTextColor(th.colorText);
         glassSw.setChecked(prefs.isGlassOn());
         root.addView(glassSw);
 
-        TextView frostLbl = subLabel("卡片磨砂透明度 " + prefs.getFrost() + "%");
+        TextView frostLbl = subLabel("卡片磨砂透明度 " + prefs.getFrost() + "%（默认 " + PrefsStore.DEFAULT_GLASS_FROST + "%）");
         root.addView(frostLbl);
         SeekBar frostBar = new SeekBar(activity);
         frostBar.setMax(100);
         frostBar.setProgress(prefs.getFrost());
         frostBar.setEnabled(prefs.isGlassOn());
-        frostBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                frostLbl.setText("卡片磨砂透明度 " + p + "%");
-            }
-            @Override public void onStartTrackingTouch(SeekBar sb) {}
-            @Override public void onStopTrackingTouch(SeekBar sb) {}
-        });
         root.addView(frostBar);
-        glassSw.setOnCheckedChangeListener((b, c) -> frostBar.setEnabled(c));
 
         Switch wallpaperSw = new Switch(activity);
         wallpaperSw.setText("透视真实桌面壁纸");
@@ -153,15 +169,7 @@ final class DialogsController {
         blurBar.setMax(120);
         blurBar.setProgress(prefs.getBlurRadius());
         blurBar.setEnabled(prefs.isWallpaperBg() && Build.VERSION.SDK_INT >= 31);
-        blurBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                blurLbl.setText("壁纸模糊半径 " + p + "px");
-            }
-            @Override public void onStartTrackingTouch(SeekBar sb) {}
-            @Override public void onStopTrackingTouch(SeekBar sb) {}
-        });
         root.addView(blurBar);
-        wallpaperSw.setOnCheckedChangeListener((b, c) -> blurBar.setEnabled(c && Build.VERSION.SDK_INT >= 31));
 
         Switch hideNamesSw = new Switch(activity);
         hideNamesSw.setText("隐藏应用名称（仅显示图标）");
@@ -183,6 +191,114 @@ final class DialogsController {
         colsSpinner.setSelection(savedCols >= 3 && savedCols <= 6 ? savedCols - 2 : 0);
         root.addView(colsSpinner);
 
+        Button resetVisualBtn = new Button(activity);
+        resetVisualBtn.setText("恢复默认外观（视觉最佳）");
+        resetVisualBtn.setAllCaps(false);
+        resetVisualBtn.setTextColor(th.colorAccent);
+        LinearLayout.LayoutParams rvbLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rvbLp.topMargin = th.dp(activity, 6);
+        root.addView(resetVisualBtn, rvbLp);
+
+        Runnable refreshVisualPresetState = () -> {
+            boolean g = glassSw.isChecked();
+            int f = frostBar.getProgress();
+            boolean w = wallpaperSw.isChecked();
+            int b = blurBar.getProgress();
+            boolean hn = hideNamesSw.isChecked();
+            boolean he = hideEmptySw.isChecked();
+            int colPos = colsSpinner.getSelectedItemPosition();
+
+            boolean isBest = g == PrefsStore.DEFAULT_GLASS_ON
+                    && f == PrefsStore.DEFAULT_GLASS_FROST
+                    && w == PrefsStore.DEFAULT_WALLPAPER_BG
+                    && b == PrefsStore.DEFAULT_BLUR_RADIUS
+                    && hn == PrefsStore.DEFAULT_HIDE_NAMES
+                    && he == PrefsStore.DEFAULT_HIDE_EMPTY_CATS
+                    && colPos == 0;
+            boolean isWall = g && f == 54 && w && b == 56 && !hn && he && colPos == 0;
+            boolean isFlat = !g && !w && !hn && he && colPos == 0;
+
+            stylePresetChip(pBest, isBest, th);
+            stylePresetChip(pWall, isWall, th);
+            stylePresetChip(pFlat, isFlat, th);
+            if (isBest) presetStatusLbl.setText("当前挡位：视觉最佳（默认推荐）");
+            else if (isWall) presetStatusLbl.setText("当前挡位：壁纸毛玻璃（Android 12+ 推荐）");
+            else if (isFlat) presetStatusLbl.setText("当前挡位：极简纯净（低开销）");
+            else presetStatusLbl.setText("当前挡位：自定义");
+        };
+
+        glassSw.setOnCheckedChangeListener((btn, c) -> {
+            frostBar.setEnabled(c);
+            refreshVisualPresetState.run();
+        });
+        frostBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                frostLbl.setText("卡片磨砂透明度 " + p + "%（默认 " + PrefsStore.DEFAULT_GLASS_FROST + "%）");
+                refreshVisualPresetState.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        wallpaperSw.setOnCheckedChangeListener((btn, c) -> {
+            blurBar.setEnabled(c && Build.VERSION.SDK_INT >= 31);
+            refreshVisualPresetState.run();
+        });
+        blurBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                blurLbl.setText("壁纸模糊半径 " + p + "px"
+                        + (Build.VERSION.SDK_INT >= 31 ? "（Android 12+ 实时高斯模糊）" : "（需 Android 12+）"));
+                refreshVisualPresetState.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        hideNamesSw.setOnCheckedChangeListener((btn, c) -> refreshVisualPresetState.run());
+        hideEmptySw.setOnCheckedChangeListener((btn, c) -> refreshVisualPresetState.run());
+        colsSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                refreshVisualPresetState.run();
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        Runnable applyBestPreset = () -> {
+            glassSw.setChecked(PrefsStore.DEFAULT_GLASS_ON);
+            frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
+            wallpaperSw.setChecked(PrefsStore.DEFAULT_WALLPAPER_BG);
+            blurBar.setProgress(PrefsStore.DEFAULT_BLUR_RADIUS);
+            hideNamesSw.setChecked(PrefsStore.DEFAULT_HIDE_NAMES);
+            hideEmptySw.setChecked(PrefsStore.DEFAULT_HIDE_EMPTY_CATS);
+            colsSpinner.setSelection(0);
+            refreshVisualPresetState.run();
+        };
+        pBest.setOnClickListener(v -> applyBestPreset.run());
+        pWall.setOnClickListener(v -> {
+            glassSw.setChecked(true);
+            frostBar.setProgress(54);
+            wallpaperSw.setChecked(true);
+            blurBar.setProgress(56);
+            hideNamesSw.setChecked(false);
+            hideEmptySw.setChecked(true);
+            colsSpinner.setSelection(0);
+            refreshVisualPresetState.run();
+        });
+        pFlat.setOnClickListener(v -> {
+            glassSw.setChecked(false);
+            frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
+            wallpaperSw.setChecked(false);
+            blurBar.setProgress(0);
+            hideNamesSw.setChecked(false);
+            hideEmptySw.setChecked(true);
+            colsSpinner.setSelection(0);
+            refreshVisualPresetState.run();
+        });
+        resetVisualBtn.setOnClickListener(v -> {
+            applyBestPreset.run();
+            toast("已恢复「视觉最佳」默认外观，点击保存生效");
+        });
+        refreshVisualPresetState.run();
+
         // Triggers & Stats
         root.addView(sectionLabel("全局呼出与智能统计"));
         boolean hasUsage = UsageHelper.hasUsagePermission(activity);
@@ -197,25 +313,156 @@ final class DialogsController {
         edgeSw.setChecked(prefs.isEdgeEnabled() && Settings.canDrawOverlays(activity));
         root.addView(edgeSw);
 
+        // Live preview box showing actual scaled handle position, width, height, color & opacity
+        FrameLayout edgePreviewBox = new FrameLayout(activity);
+        GradientDrawable prevBg = new GradientDrawable();
+        prevBg.setColor(th.night ? Color.parseColor("#111827") : Color.parseColor("#EEF2F7"));
+        prevBg.setStroke(Math.max(1, th.dp(activity, 1f)), th.night ? 0x33FFFFFF : 0x1F0F172A);
+        prevBg.setCornerRadius(th.dp(activity, 12f));
+        edgePreviewBox.setBackground(prevBg);
+        LinearLayout.LayoutParams epLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, th.dp(activity, 94));
+        epLp.topMargin = th.dp(activity, 6);
+        epLp.bottomMargin = th.dp(activity, 4);
+        root.addView(edgePreviewBox, epLp);
+
+        TextView edgePreviewTxt = new TextView(activity);
+        edgePreviewTxt.setTextSize(12);
+        edgePreviewTxt.setTextColor(th.colorSub);
+        edgePreviewTxt.setGravity(Gravity.CENTER);
+        edgePreviewBox.addView(edgePreviewTxt, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        View edgePreviewPill = new View(activity);
+        edgePreviewBox.addView(edgePreviewPill, new FrameLayout.LayoutParams(th.dp(activity, 5), th.dp(activity, 40)));
+
         Spinner sideSpinner = new Spinner(activity);
         sideSpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"右侧边缘", "左侧边缘"}));
+                new String[]{"右侧边缘（推荐右手）", "左侧边缘（左手握持）"}));
         sideSpinner.setSelection(prefs.getEdgeSide() == 1 ? 1 : 0);
         root.addView(sideSpinner);
 
-        TextView yLbl = subLabel("边缘把手垂直位置 " + prefs.getEdgeYPct() + "%");
+        root.addView(subLabel("把手色块颜色"));
+        Spinner colorSpinner = new Spinner(activity);
+        colorSpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item,
+                EdgeSidebarService.COLOR_LABELS));
+        colorSpinner.setSelection(prefs.getEdgeColorIdx());
+        root.addView(colorSpinner);
+
+        TextView yLbl = subLabel("垂直位置 " + prefs.getEdgeYPct() + "%（单手推荐 60–68%）");
         root.addView(yLbl);
         SeekBar yBar = new SeekBar(activity);
         yBar.setMax(70); // maps 15..85
         yBar.setProgress(Math.max(0, prefs.getEdgeYPct() - 15));
+        root.addView(yBar);
+
+        TextView alphaLbl = subLabel("色块透明度 " + prefs.getEdgeAlphaPct() + "%（0% 为完全隐形热区）");
+        root.addView(alphaLbl);
+        SeekBar alphaBar = new SeekBar(activity);
+        alphaBar.setMax(100);
+        alphaBar.setProgress(prefs.getEdgeAlphaPct());
+        root.addView(alphaBar);
+
+        TextView hLbl = subLabel("把手长度（大小）" + prefs.getEdgeHeightDp() + "dp");
+        root.addView(hLbl);
+        SeekBar hBar = new SeekBar(activity);
+        hBar.setMax(164); // maps 36..200
+        hBar.setProgress(Math.max(0, prefs.getEdgeHeightDp() - 36));
+        root.addView(hBar);
+
+        TextView wLbl = subLabel("把手宽窄（粗细）" + prefs.getEdgeWidthDp() + "dp（触摸热区保底 16dp）");
+        root.addView(wLbl);
+        SeekBar wBar = new SeekBar(activity);
+        wBar.setMax(18); // maps 2..20
+        wBar.setProgress(Math.max(0, prefs.getEdgeWidthDp() - 2));
+        root.addView(wBar);
+
+        Button resetEdgeBtn = new Button(activity);
+        resetEdgeBtn.setText("恢复单手舒适默认（右缘 · 64% · 35% · 88×5dp）");
+        resetEdgeBtn.setAllCaps(false);
+        resetEdgeBtn.setTextColor(th.colorAccent);
+        root.addView(resetEdgeBtn);
+
+        Runnable refreshEdgePreview = () -> {
+            boolean isLeft = sideSpinner.getSelectedItemPosition() == 1;
+            int yPct = yBar.getProgress() + 15;
+            int aPct = alphaBar.getProgress();
+            int hDp = hBar.getProgress() + 36;
+            int wDp = wBar.getProgress() + 2;
+            int cIdx = colorSpinner.getSelectedItemPosition();
+
+            int scaledH = th.dp(activity, Math.max(16f, hDp * 0.42f));
+            int visW = th.dp(activity, wDp);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(visW, scaledH);
+            lp.gravity = (isLeft ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
+            int maxShift = th.dp(activity, 24f);
+            lp.topMargin = Math.round(((yPct - 50) / 35f) * maxShift);
+            edgePreviewPill.setLayoutParams(lp);
+
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(EdgeSidebarService.resolveColor(cIdx, aPct));
+            float r = Math.min(visW, th.dp(activity, 8f));
+            bg.setCornerRadii(isLeft
+                    ? new float[]{0, 0, r, r, r, r, 0, 0}
+                    : new float[]{r, r, 0, 0, 0, 0, r, r});
+            edgePreviewPill.setBackground(bg);
+
+            String sideStr = isLeft ? "左缘" : "右缘";
+            edgePreviewTxt.setText("实时预览：" + sideStr + " " + yPct + "% · 透明度 " + aPct + "%\n"
+                    + "长度 " + hDp + "dp · 宽度 " + wDp + "dp" + (aPct == 0 ? "（隐形热区）" : ""));
+        };
+
+        AdapterView.OnItemSelectedListener edgeSpinListener = new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                refreshEdgePreview.run();
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        };
+        sideSpinner.setOnItemSelectedListener(edgeSpinListener);
+        colorSpinner.setOnItemSelectedListener(edgeSpinListener);
         yBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                yLbl.setText("边缘把手垂直位置 " + (p + 15) + "%");
+                yLbl.setText("垂直位置 " + (p + 15) + "%（单手推荐 60–68%）");
+                refreshEdgePreview.run();
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
             @Override public void onStopTrackingTouch(SeekBar sb) {}
         });
-        root.addView(yBar);
+        alphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                alphaLbl.setText("色块透明度 " + p + "%（0% 为完全隐形热区）");
+                refreshEdgePreview.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        hBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                hLbl.setText("把手长度（大小）" + (p + 36) + "dp");
+                refreshEdgePreview.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        wBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                wLbl.setText("把手宽窄（粗细）" + (p + 2) + "dp（触摸热区保底 16dp）");
+                refreshEdgePreview.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        resetEdgeBtn.setOnClickListener(v -> {
+            sideSpinner.setSelection(PrefsStore.DEFAULT_EDGE_SIDE);
+            colorSpinner.setSelection(PrefsStore.DEFAULT_EDGE_COLOR);
+            yBar.setProgress(PrefsStore.DEFAULT_EDGE_Y_PCT - 15);
+            alphaBar.setProgress(PrefsStore.DEFAULT_EDGE_ALPHA_PCT);
+            hBar.setProgress(PrefsStore.DEFAULT_EDGE_HEIGHT_DP - 36);
+            wBar.setProgress(PrefsStore.DEFAULT_EDGE_WIDTH_DP - 2);
+            refreshEdgePreview.run();
+            toast("已恢复单手舒适默认位置与外观，点击保存生效");
+        });
+        refreshEdgePreview.run();
 
         // AI Config
         root.addView(sectionLabel("AI 智能分类配置"));
@@ -352,7 +599,7 @@ final class DialogsController {
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(root);
-        builder().setTitle("设置 · v2.1.3")
+        builder().setTitle("设置 · v2.1.4")
                 .setView(scroll)
                 .setPositiveButton("保存", (d, w) -> {
                     int colPos = colsSpinner.getSelectedItemPosition();
@@ -375,7 +622,14 @@ final class DialogsController {
                             incSw.isChecked());
 
                     boolean wantEdge = edgeSw.isChecked();
-                    prefs.setEdgeConfig(wantEdge, sideSpinner.getSelectedItemPosition(), yBar.getProgress() + 15);
+                    prefs.setEdgeConfig(
+                            wantEdge,
+                            sideSpinner.getSelectedItemPosition(),
+                            yBar.getProgress() + 15,
+                            alphaBar.getProgress(),
+                            hBar.getProgress() + 36,
+                            wBar.getProgress() + 2,
+                            colorSpinner.getSelectedItemPosition());
                     if (wantEdge && !Settings.canDrawOverlays(activity)) {
                         toast("请先授予悬浮窗权限以开启边缘侧滑把手");
                         Intent ov = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -481,14 +735,16 @@ final class DialogsController {
             box.addView(actionButton("打开支付宝赞赏 / 收款码", v -> showQrDialog("支付宝支持", alipayQr)));
             count++;
         }
-        count += addSponsorLinkButton(box, "GitHub Sponsors", activity.getString(R.string.sponsor_github_url));
+        String sponsorGithub = activity.getString(R.string.sponsor_github_url);
+        String sponsorLabel = sponsorGithub.contains("github.com/sponsors") ? "GitHub Sponsors" : "前往 GitHub 支持项目";
+        count += addSponsorLinkButton(box, sponsorLabel, sponsorGithub);
         count += addSponsorLinkButton(box, "爱发电支持", activity.getString(R.string.sponsor_afdian_url));
         count += addSponsorLinkButton(box, "Buy Me a Coffee", activity.getString(R.string.sponsor_coffee_url));
         count += addSponsorLinkButton(box, "前往 GitHub 仓库点 Star", activity.getString(R.string.github_repo_url));
 
         if (count == 0) {
             TextView hint = new TextView(activity);
-            hint.setText("当前为未配置链接的开源模板构建。\n\n如果你是作者，发布前只需：\n1. 在 res/values/strings.xml 中填写 GitHub / 爱发电 / Buy Me a Coffee 链接；\n2. 可选：放入 res/drawable/qr_wechat.png 或 qr_alipay.png，重新构建即可自动显示赞赏码。\n（留空则不会显示任何无效链接。）");
+            hint.setText("当前为未配置链接的开源模板构建。\n\n如果你是作者，发布前只需：\n1. 在 res/values/strings.xml 中填写 GitHub / 爱发电 / Buy Me a Coffee 链接；\n2. 可选：放入 res/drawable/qr_wechat.webp（或 .png）与 qr_alipay.webp（或 .jpg），重新构建即可自动显示赞赏码。\n（留空则不会显示任何无效链接。）");
             hint.setTextSize(12.5f);
             hint.setTextColor(th.colorSub);
             hint.setLineSpacing(th.dp(activity, 2), 1.12f);
@@ -501,6 +757,38 @@ final class DialogsController {
                 .setView(sv)
                 .setPositiveButton("知道了", null)
                 .show();
+    }
+
+    private TextView presetChip(String text) {
+        ThemeUtils th = host.getThemeUtils();
+        TextView tv = new TextView(activity);
+        tv.setText(text);
+        tv.setTextSize(12);
+        tv.setGravity(Gravity.CENTER);
+        tv.setSingleLine(true);
+        tv.setPadding(th.dp(activity, 8), th.dp(activity, 8), th.dp(activity, 8), th.dp(activity, 8));
+        return tv;
+    }
+
+    private LinearLayout.LayoutParams presetChipLp(ThemeUtils th, boolean trailingGap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        if (trailingGap) lp.rightMargin = th.dp(activity, 6);
+        return lp;
+    }
+
+    private void stylePresetChip(TextView chip, boolean active, ThemeUtils th) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(th.dp(activity, 999f));
+        if (active) {
+            bg.setColor(Color.argb(th.night ? 70 : 28, 26, 115, 232));
+            bg.setStroke(Math.max(1, th.dp(activity, 1.4f)), th.colorAccent);
+            chip.setTextColor(th.night ? Color.parseColor("#93C5FD") : th.colorAccent);
+        } else {
+            bg.setColor(th.night ? Color.argb(30, 255, 255, 255) : Color.argb(14, 15, 23, 42));
+            bg.setStroke(Math.max(1, th.dp(activity, 0.8f)), th.night ? 0x26FFFFFF : 0x1A0F172A);
+            chip.setTextColor(th.colorSub);
+        }
+        chip.setBackground(bg);
     }
 
     private Button actionButton(String text, View.OnClickListener listener) {

@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -13,14 +12,30 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 
 /**
  * Optional floating edge handle that lets users swipe inward or tap from any screen
  * to open the smart app drawer (requires explicit SYSTEM_ALERT_WINDOW permission).
+ * Uses an invisible >=16dp grab zone around a customizable slim color pill.
  */
 public class EdgeSidebarService extends Service {
+    public static final String[] COLOR_LABELS = {
+            "Google 蓝（默认）", "柔和灰白", "青碧", "珊瑚红", "曜石黑"
+    };
+    public static final int[] COLOR_RGB = {
+            0x1A73E8, 0xE8EAED, 0x0E7C86, 0xEA4335, 0x1F2937
+    };
+
     private WindowManager wm;
     private View handleView;
+
+    public static int resolveColor(int colorIdx, int alphaPct) {
+        int idx = Math.max(0, Math.min(COLOR_RGB.length - 1, colorIdx));
+        int rgb = COLOR_RGB[idx];
+        int alpha = Math.round(Math.max(0, Math.min(100, alphaPct)) * 2.55f);
+        return Color.argb(alpha, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -58,31 +73,44 @@ public class EdgeSidebarService extends Service {
         PrefsStore prefs = new PrefsStore(this);
         boolean isLeft = prefs.getEdgeSide() == 1;
         int yPct = prefs.getEdgeYPct();
+        int alphaPct = prefs.getEdgeAlphaPct();
+        int heightDp = prefs.getEdgeHeightDp();
+        int widthDp = prefs.getEdgeWidthDp();
+        int colorIdx = prefs.getEdgeColorIdx();
+
         DisplayMetrics dm = getResources().getDisplayMetrics();
-        int widthPx = Math.round(10 * dm.density);
-        int heightPx = Math.round(120 * dm.density);
+        int visualW = Math.max(1, Math.round(widthDp * dm.density));
+        int visualH = Math.round(heightDp * dm.density);
+        // Keep a comfortable invisible thumb hit zone even when the visual pill is slim or transparent
+        int touchW = Math.round(Math.max(widthDp, 16) * dm.density);
         int yOffset = Math.round((dm.heightPixels * (yPct / 100f)) - dm.heightPixels / 2f);
 
-        View bar = new View(this);
+        FrameLayout container = new FrameLayout(this);
+        container.setContentDescription("呼出智能分类抽屉");
+
+        View pill = new View(this);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.argb(145, 14, 124, 134));
-        float r = 6 * dm.density;
+        bg.setColor(resolveColor(colorIdx, alphaPct));
+        float r = Math.min(visualW, 8f * dm.density);
         bg.setCornerRadii(isLeft
                 ? new float[]{0, 0, r, r, r, r, 0, 0}
                 : new float[]{r, r, 0, 0, 0, 0, r, r});
-        bar.setBackground(bg);
-        bar.setContentDescription("呼出智能分类抽屉");
+        pill.setBackground(bg);
+
+        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(visualW, visualH);
+        pillLp.gravity = (isLeft ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
+        container.addView(pill, pillLp);
 
         int type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                widthPx, heightPx, type,
+                touchW, visualH, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = (isLeft ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
         lp.y = yOffset;
 
-        bar.setOnTouchListener(new View.OnTouchListener() {
+        container.setOnTouchListener(new View.OnTouchListener() {
             float downX;
             boolean launched;
 
@@ -95,7 +123,7 @@ public class EdgeSidebarService extends Service {
                 }
                 if (e.getAction() == MotionEvent.ACTION_MOVE && !launched) {
                     float dx = e.getRawX() - downX;
-                    if ((isLeft && dx > 36 * dm.density) || (!isLeft && dx < -36 * dm.density)) {
+                    if ((isLeft && dx > 28 * dm.density) || (!isLeft && dx < -28 * dm.density)) {
                         launched = true;
                         openDrawer();
                     }
@@ -110,8 +138,8 @@ public class EdgeSidebarService extends Service {
         });
 
         try {
-            wm.addView(bar, lp);
-            handleView = bar;
+            wm.addView(container, lp);
+            handleView = container;
         } catch (Throwable ignored) {}
     }
 

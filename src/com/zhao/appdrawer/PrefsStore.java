@@ -48,6 +48,27 @@ public class PrefsStore {
     public static final String K_EDGE_ENABLED = "edge_enabled";
     public static final String K_EDGE_SIDE = "edge_side"; // 0=right, 1=left
     public static final String K_EDGE_Y_PCT = "edge_y_pct"; // 15..85
+    public static final String K_EDGE_ALPHA_PCT = "edge_alpha_pct"; // 0..100
+    public static final String K_EDGE_HEIGHT_DP = "edge_height_dp"; // 36..200
+    public static final String K_EDGE_WIDTH_DP = "edge_width_dp"; // 2..20
+    public static final String K_EDGE_COLOR = "edge_color_idx"; // 0..4
+
+    // Optimal visual defaults ("视觉最佳")
+    public static final boolean DEFAULT_GLASS_ON = true;
+    public static final int DEFAULT_GLASS_FROST = 68;
+    public static final boolean DEFAULT_WALLPAPER_BG = false;
+    public static final int DEFAULT_BLUR_RADIUS = 48;
+    public static final boolean DEFAULT_HIDE_NAMES = false;
+    public static final int DEFAULT_GRID_COLS = 0; // auto
+    public static final boolean DEFAULT_HIDE_EMPTY_CATS = true;
+
+    // Ergonomic one-handed edge handle defaults
+    public static final int DEFAULT_EDGE_SIDE = 0;       // 0=right (natural right-thumb grip)
+    public static final int DEFAULT_EDGE_Y_PCT = 64;     // lower-middle thumb arc
+    public static final int DEFAULT_EDGE_ALPHA_PCT = 35; // subtle translucent bar
+    public static final int DEFAULT_EDGE_HEIGHT_DP = 88; // sleek comfortable length
+    public static final int DEFAULT_EDGE_WIDTH_DP = 5;   // slim pill (hit zone stays >=16dp)
+    public static final int DEFAULT_EDGE_COLOR = 0;      // 0=Google Blue
 
     // AI keys
     public static final String K_AI_PROVIDER = "ai_provider";
@@ -126,25 +147,38 @@ public class PrefsStore {
     }
 
     // ---- Visual & UX ----
-    public boolean isGlassOn() { return prefs.getBoolean(K_GLASS_ON, true); }
-    public int getFrost() { return clamp(prefs.getInt(K_GLASS_FROST, 62), 0, 100); }
-    public boolean isWallpaperBg() { return prefs.getBoolean(K_WALLPAPER_BG, false); }
-    public int getBlurRadius() { return clamp(prefs.getInt(K_BLUR_RADIUS, 48), 0, 120); }
-    public boolean isHideNames() { return prefs.getBoolean(K_HIDE_NAMES, false); }
-    public int getGridCols() { return clamp(prefs.getInt(K_GRID_COLS, 0), 0, 6); }
+    public boolean isGlassOn() { return prefs.getBoolean(K_GLASS_ON, DEFAULT_GLASS_ON); }
+    public int getFrost() { return clamp(prefs.getInt(K_GLASS_FROST, DEFAULT_GLASS_FROST), 0, 100); }
+    public boolean isWallpaperBg() { return prefs.getBoolean(K_WALLPAPER_BG, DEFAULT_WALLPAPER_BG); }
+    public int getBlurRadius() { return clamp(prefs.getInt(K_BLUR_RADIUS, DEFAULT_BLUR_RADIUS), 0, 120); }
+    public boolean isHideNames() { return prefs.getBoolean(K_HIDE_NAMES, DEFAULT_HIDE_NAMES); }
+    public int getGridCols() { return clamp(prefs.getInt(K_GRID_COLS, DEFAULT_GRID_COLS), 0, 6); }
     public int getSortMode() { return clamp(prefs.getInt(K_SORT_MODE, SORT_NAME), 0, 3); }
-    public boolean isHideEmptyCats() { return prefs.getBoolean(K_HIDE_EMPTY_CATS, true); }
+    public boolean isHideEmptyCats() { return prefs.getBoolean(K_HIDE_EMPTY_CATS, DEFAULT_HIDE_EMPTY_CATS); }
     public boolean isEdgeEnabled() { return prefs.getBoolean(K_EDGE_ENABLED, false); }
-    public int getEdgeSide() { return prefs.getInt(K_EDGE_SIDE, 0); }
-    public int getEdgeYPct() { return clamp(prefs.getInt(K_EDGE_Y_PCT, 48), 15, 85); }
+    public int getEdgeSide() { return clamp(prefs.getInt(K_EDGE_SIDE, DEFAULT_EDGE_SIDE), 0, 1); }
+    public int getEdgeYPct() { return clamp(prefs.getInt(K_EDGE_Y_PCT, DEFAULT_EDGE_Y_PCT), 15, 85); }
+    public int getEdgeAlphaPct() { return clamp(prefs.getInt(K_EDGE_ALPHA_PCT, DEFAULT_EDGE_ALPHA_PCT), 0, 100); }
+    public int getEdgeHeightDp() { return clamp(prefs.getInt(K_EDGE_HEIGHT_DP, DEFAULT_EDGE_HEIGHT_DP), 36, 200); }
+    public int getEdgeWidthDp() { return clamp(prefs.getInt(K_EDGE_WIDTH_DP, DEFAULT_EDGE_WIDTH_DP), 2, 20); }
+    public int getEdgeColorIdx() { return clamp(prefs.getInt(K_EDGE_COLOR, DEFAULT_EDGE_COLOR), 0, 4); }
 
     public void setSortMode(int mode) { prefs.edit().putInt(K_SORT_MODE, clamp(mode, 0, 3)).apply(); }
     public void setHideEmptyCats(boolean hide) { prefs.edit().putBoolean(K_HIDE_EMPTY_CATS, hide).apply(); }
     public void setEdgeConfig(boolean enabled, int side, int yPct) {
+        setEdgeConfig(enabled, side, yPct, getEdgeAlphaPct(), getEdgeHeightDp(), getEdgeWidthDp(), getEdgeColorIdx());
+    }
+
+    public void setEdgeConfig(boolean enabled, int side, int yPct, int alphaPct,
+                              int heightDp, int widthDp, int colorIdx) {
         prefs.edit()
                 .putBoolean(K_EDGE_ENABLED, enabled)
-                .putInt(K_EDGE_SIDE, side)
+                .putInt(K_EDGE_SIDE, clamp(side, 0, 1))
                 .putInt(K_EDGE_Y_PCT, clamp(yPct, 15, 85))
+                .putInt(K_EDGE_ALPHA_PCT, clamp(alphaPct, 0, 100))
+                .putInt(K_EDGE_HEIGHT_DP, clamp(heightDp, 36, 200))
+                .putInt(K_EDGE_WIDTH_DP, clamp(widthDp, 2, 20))
+                .putInt(K_EDGE_COLOR, clamp(colorIdx, 0, 4))
                 .apply();
     }
 
@@ -159,6 +193,11 @@ public class PrefsStore {
                 .putInt(K_GRID_COLS, clamp(gridCols, 0, 6))
                 .putBoolean(K_HIDE_EMPTY_CATS, hideEmptyCats)
                 .apply();
+    }
+
+    public void resetAppearanceToDefault() {
+        saveAppearance(DEFAULT_GLASS_ON, DEFAULT_GLASS_FROST, DEFAULT_WALLPAPER_BG,
+                DEFAULT_BLUR_RADIUS, DEFAULT_HIDE_NAMES, DEFAULT_GRID_COLS, DEFAULT_HIDE_EMPTY_CATS);
     }
 
     // ---- AI Config ----
@@ -669,6 +708,12 @@ public class PrefsStore {
             settings.put(K_GRID_COLS, getGridCols());
             settings.put(K_SORT_MODE, getSortMode());
             settings.put(K_HIDE_EMPTY_CATS, isHideEmptyCats());
+            settings.put(K_EDGE_SIDE, getEdgeSide());
+            settings.put(K_EDGE_Y_PCT, getEdgeYPct());
+            settings.put(K_EDGE_ALPHA_PCT, getEdgeAlphaPct());
+            settings.put(K_EDGE_HEIGHT_DP, getEdgeHeightDp());
+            settings.put(K_EDGE_WIDTH_DP, getEdgeWidthDp());
+            settings.put(K_EDGE_COLOR, getEdgeColorIdx());
             settings.put(K_AI_PROVIDER, getAiProvider());
             settings.put(K_AI_BASE, getAiBase());
             settings.put(K_AI_MODEL, getAiModel());
@@ -715,6 +760,12 @@ public class PrefsStore {
                 if (s.has(K_GRID_COLS)) ed.putInt(K_GRID_COLS, clamp(s.optInt(K_GRID_COLS), 0, 6));
                 if (s.has(K_SORT_MODE)) ed.putInt(K_SORT_MODE, clamp(s.optInt(K_SORT_MODE), 0, 3));
                 if (s.has(K_HIDE_EMPTY_CATS)) ed.putBoolean(K_HIDE_EMPTY_CATS, s.optBoolean(K_HIDE_EMPTY_CATS));
+                if (s.has(K_EDGE_SIDE)) ed.putInt(K_EDGE_SIDE, clamp(s.optInt(K_EDGE_SIDE), 0, 1));
+                if (s.has(K_EDGE_Y_PCT)) ed.putInt(K_EDGE_Y_PCT, clamp(s.optInt(K_EDGE_Y_PCT), 15, 85));
+                if (s.has(K_EDGE_ALPHA_PCT)) ed.putInt(K_EDGE_ALPHA_PCT, clamp(s.optInt(K_EDGE_ALPHA_PCT), 0, 100));
+                if (s.has(K_EDGE_HEIGHT_DP)) ed.putInt(K_EDGE_HEIGHT_DP, clamp(s.optInt(K_EDGE_HEIGHT_DP), 36, 200));
+                if (s.has(K_EDGE_WIDTH_DP)) ed.putInt(K_EDGE_WIDTH_DP, clamp(s.optInt(K_EDGE_WIDTH_DP), 2, 20));
+                if (s.has(K_EDGE_COLOR)) ed.putInt(K_EDGE_COLOR, clamp(s.optInt(K_EDGE_COLOR), 0, 4));
                 if (s.has(K_AI_PROVIDER)) ed.putInt(K_AI_PROVIDER, s.optInt(K_AI_PROVIDER));
                 if (s.has(K_AI_BASE)) ed.putString(K_AI_BASE, s.optString(K_AI_BASE));
                 if (s.has(K_AI_MODEL)) ed.putString(K_AI_MODEL, s.optString(K_AI_MODEL));

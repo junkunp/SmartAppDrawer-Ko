@@ -386,7 +386,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         searchWrap.addView(searchIcon, sIconLp);
 
         searchBox = new EditText(this);
-        searchBox.setHint("搜索名称 / 拼音 / 首字母 / 包名");
+        searchBox.setHint("搜索全部应用（名称 / 拼音 / 首字母）");
         searchBox.setSingleLine(true);
         searchBox.setTextSize(13.5f);
         searchBox.setBackground(null);
@@ -701,9 +701,12 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
     private void refreshList() {
         shown.clear();
+        final boolean isSearching = !queryLower.isEmpty();
+        final boolean searchHidden = RuleEngine.TAB_HIDDEN.equals(currentTab);
+        final String effectiveTab = (isSearching && !searchHidden) ? RuleEngine.TAB_ALL : currentTab;
         for (AppItem a : allApps) {
-            if (!matchesTab(a, currentTab)) continue;
-            if (!queryLower.isEmpty() && !PinyinHelper.matches(a, queryLower)) continue;
+            if (!matchesTab(a, effectiveTab)) continue;
+            if (isSearching && !PinyinHelper.matches(a, queryLower)) continue;
             shown.add(a);
         }
 
@@ -713,10 +716,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
             // Pinned apps always float to the top inside visible tabs
             if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
 
-            if (RuleEngine.TAB_COMMON.equals(currentTab) || sortMode == PrefsStore.SORT_SMART) {
+            if ((!isSearching && RuleEngine.TAB_COMMON.equals(currentTab)) || sortMode == PrefsStore.SORT_SMART) {
                 int sc = Double.compare(b.smartScore, a.smartScore);
                 if (sc != 0) return sc;
-            } else if (RuleEngine.TAB_RECENT.equals(currentTab) || sortMode == PrefsStore.SORT_RECENT) {
+            } else if ((!isSearching && RuleEngine.TAB_RECENT.equals(currentTab)) || sortMode == PrefsStore.SORT_RECENT) {
                 long la = Math.max(a.lastLaunchMs, a.systemLastUsedMs);
                 long lb = Math.max(b.lastLaunchMs, b.systemLastUsedMs);
                 int rc = Long.compare(lb, la);
@@ -731,11 +734,13 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
         if (!initialLoadDone) {
             statusView.setText("正在扫描应用…");
-        } else if (RuleEngine.TAB_COMMON.equals(currentTab) && shown.isEmpty() && queryLower.isEmpty()) {
+        } else if (RuleEngine.TAB_COMMON.equals(currentTab) && shown.isEmpty() && !isSearching) {
             statusView.setText("常用还是空的，点开几次应用或授权使用统计即可");
+        } else if (isSearching) {
+            String scopeLabel = searchHidden ? "已隐藏" : "全部搜索";
+            statusView.setText(scopeLabel + " · " + shown.size() + " 个 · 回车直启");
         } else {
-            String suffix = queryLower.isEmpty() ? " · 长按管理" : " · 回车直启";
-            statusView.setText(currentTab + " · " + shown.size() + " 个" + suffix);
+            statusView.setText(currentTab + " · " + shown.size() + " 个 · 长按管理");
         }
         adapter.notifyDataSetChanged();
     }
