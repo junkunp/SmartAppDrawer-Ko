@@ -1,21 +1,78 @@
 # 智能分类抽屉 (Smart App Drawer)
 
-> 为「强迫症懒人」打造的 **零第三方依赖** Android 智能应用分类抽屉（纯代码约 119KB，含高清赞赏码约 271KB）。  
-> 宁细勿粗 · 一应用多标签 · 本地规则 + 流式多并发 AI · 毛玻璃质感
+<p align="center">
+  <strong>为「强迫症懒人」打造的零第三方依赖 Android 智能应用分类抽屉</strong><br />
+  宁细勿粗 · 一应用多标签 · 本地规则 + 流式 3 路并发 AI · Google 四色毛玻璃质感
+</p>
+
+<p align="center">
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/stargazers"><img src="https://img.shields.io/github/stars/feiflyfly/SmartAppDrawer?style=flat-square&logo=github&color=FBBC04" alt="GitHub Stars" /></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/network/members"><img src="https://img.shields.io/github/forks/feiflyfly/SmartAppDrawer?style=flat-square&logo=github&color=4285F4" alt="GitHub Forks" /></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/commits/main"><img src="https://img.shields.io/github/last-commit/feiflyfly/SmartAppDrawer?style=flat-square&color=34A853" alt="Last Commit" /></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases"><img src="https://img.shields.io/github/v/release/feiflyfly/SmartAppDrawer?style=flat-square&color=1A73E8&label=release" alt="Latest Release" /></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-34A853?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
+  <img src="https://img.shields.io/badge/APK%20%E7%BA%AF%E4%BB%A3%E7%A0%81-~119KB-4285F4?style=flat-square" alt="Pure Code ~119KB" />
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/feiflyfly/SmartAppDrawer?style=flat-square&color=EA4335" alt="MIT License" /></a>
+</p>
+
+---
+
+## 为什么你需要它？
+
+手机装了 100+、200+ 个应用，每次找软件都像在桌面“挖矿”？对比一眼就知道差别：
+
+| 对比维度 | 传统应用抽屉 / 文件夹 | SmartAppDrawer（智能分类抽屉） |
+| :--- | :--- | :--- |
+| **分类精细度** | 手动拖拽费时费力，自动分类常把外卖、社保、缴费、求职全塞进「生活服务」 | **宁细勿粗**：AI + 本地规则主动拆出外卖、政务社保、缴费通信等精准小类 |
+| **跨场景应用** | 分类死板，一个应用只能塞一个文件夹，总在纠结放哪 | **一应用多标签**：如 `淘宝闪购 → 外卖 + 购物支付`、`交管12123 → 政务社保 + 出行地图`，右上角 `••` 一目了然 |
+| **呼出与查找** | 回桌面 → 翻页 → 进文件夹 → 慢慢扫图标 | **侧滑把手随时呼出** + **拼音/首字母搜索直启**（输入 `zfb` 秒开支付宝） |
+| **删改成本** | 误分类想改一下得拖来拖去 | **长按右侧标签一键删/改/合并**，多标签应用自动保留其余分类 |
+| **体积与纯净度** | 动辄几十 MB，夹带推荐位、开屏广告与统计 SDK | **纯原生 Java 11 · 零第三方依赖**（纯代码约 **119KB**，含内嵌赞赏码约 **271KB**），无广告零追踪 |
+| **AI 与隐私** | 要么无 AI，要么强制上传数据到厂商云端 | **自带 Key / 本地 Ollama 免 Key**，Keystore **AES-256-GCM** 硬件加密，不进云备份 |
 
 ## 截图预览
+
+<p align="center">
+  <img src="docs/demo.gif" width="800" alt="SmartAppDrawer 交互演示：侧滑呼出把手、AI 流式自动分类、拼音首字母搜索直启" />
+  <br />
+  <sub>▲ 交互动画演示（8.4s 循环）：<b>① 侧滑边缘把手呼出</b> → <b>② AI 流式拆解「生活服务」大杂烩（支持一应用多标签）</b> → <b>③ 输入 <code>zfb</code> 秒启支付宝</b></sub>
+</p>
 
 | 首页与细分分类 | 更多工具 | 设置 |
 | :---: | :---: | :---: |
 | <img src="docs/screenshot_1.jpg" width="240" alt="首页与细分分类" /> | <img src="docs/screenshot_2.jpg" width="240" alt="更多工具" /> | <img src="docs/screenshot_3.jpg" width="240" alt="设置" /> |
 
+## 已支持的 AI 模型
+
+内置 7 组开箱即用预设（均走标准 OpenAI 兼容协议，流式 SSE 输出 + 自动降级与四段连接诊断）：
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Gemini-gemini--3.1--flash--lite-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini" />
+  <img src="https://img.shields.io/badge/DeepSeek-deepseek--chat-1E40AF?style=for-the-badge" alt="DeepSeek" />
+  <img src="https://img.shields.io/badge/%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE-DashScope%20Qwen-6A38F5?style=for-the-badge&logo=alibabacloud&logoColor=white" alt="通义千问 DashScope" />
+  <img src="https://img.shields.io/badge/%E7%A1%85%E5%9F%BA%E6%B5%81%E5%8A%A8-SiliconFlow-10B981?style=for-the-badge" alt="硅基流动 SiliconFlow" />
+  <img src="https://img.shields.io/badge/%E9%AD%94%E6%90%AD-ModelScope-6366F1?style=for-the-badge" alt="魔搭 ModelScope" />
+  <img src="https://img.shields.io/badge/Ollama-%E6%9C%AC%E5%9C%B0%E5%85%8D%20Key-111827?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama 本地免 Key" />
+  <img src="https://img.shields.io/badge/%E8%87%AA%E5%AE%9A%E4%B9%89-OpenAI%20%E5%85%BC%E5%AE%B9%E6%8E%A5%E5%8F%A3-059669?style=for-the-badge&logo=openai&logoColor=white" alt="OpenAI 兼容接口" />
+</p>
+
+| 服务商预设 | 默认模型 | 接口说明 |
+| :--- | :--- | :--- |
+| **Gemini** | `gemini-3.1-flash-lite` | Google OpenAI 兼容端点，自动适配 `reasoning_effort` 参数 |
+| **DeepSeek** | `deepseek-chat` | 自动剥离 `<think>` 推理块与 Markdown 代码围栏 |
+| **通义千问 DashScope** | `qwen-turbo` | 阿里云兼容模式，响应快、中文应用识别稳 |
+| **硅基流动 SiliconFlow** | `Qwen/Qwen2.5-7B-Instruct` | 低延迟国内高速托管 |
+| **魔搭 ModelScope** | `Qwen/Qwen2.5-7B-Instruct` | 开发者社区免费额度友好 |
+| **本地 Ollama（免 Key）** | `qwen2.5:7b` | 直连 `http://127.0.0.1:11434/v1`，完全离线无外网上传 |
+| **自定义 OpenAI 兼容** | 按需填写 | 支持 OpenAI、OpenRouter、Groq、vLLM、LM Studio 等任意兼容服务 |
+
 ## 核心特性
 
 - **宁细勿粗的分类哲学**：内置外卖、餐饮美食、买菜生鲜、快递物流、政务社保、缴费通信、运动健康、求职招聘、房产租房、数码社区、浏览器等细分规则；AI 默认鼓励新建精准小类，拒绝把不同用途的应用强行塞进「生活服务 / 工具」。
-- **一应用多分类（允许重复）**：如 `淘宝闪购 → 外卖 · 购物支付`、`美团 → 外卖 · 餐饮美食`、`交管12123 → 政务社保 · 出行地图`，卡片右上角 `••` 胶囊标识跨类应用。
+- **一应用多分类（允许重复）**：如 `淘宝闪购 → 外卖 · 购物支付`、`美团 → 外卖 · 餐饮美食`、`交管12123 → 政务社保 · 出行地图`、`Chrome → Google系列 · 浏览器`，卡片右上角 `••` 胶囊标识跨类应用。
 - **极低成本删改**：长按右侧分类标签即可一键删除 / 重命名 / 合并 / 用 AI 细分重排（多标签应用仅移除该标签，其余归入「其他」）；分类内长按应用可一键移出；支持多选批量管理、AI 预览勾选与一键撤销。
 - **极速与轻量**：纯 Android SDK（Java 11）零第三方依赖（纯代码约 **119KB**，含内嵌赞赏二维码约 **271KB**）；支持拼音全拼与首字母搜索（回车直启）。
-- **流式并发 AI & 分阶段诊断**：支持 Gemini、DeepSeek、通义千问 DashScope、硅基流动 SiliconFlow、魔搭 ModelScope、本地 Ollama（免 Key）及自定义 OpenAI 兼容接口；多批次时首批先行统一定名，后续 3 路并发，并内置 DNS / TCP / TLS / HTTP 分阶段连接诊断与高置信度 `已知` 规则提示。
+- **流式并发 AI & 分阶段诊断**：多批次时首批先行统一定名（避免「外卖 / 外卖配送」同义分裂），后续 **3 路并发**；内置 DNS / TCP / TLS / HTTP 四段连接诊断与高置信度 `已知:` 规则提示。
 - **Google 风格质感**：Google 四色立体渐变矢量图标、双层高光毛玻璃卡片、单行等高自动省略、矢量顶部栏与搜索胶囊、右侧标签字阶分层、Android 12+ 真实壁纸模糊、深浅色自适应、Quick Settings 磁贴、桌面分类小组件与边缘侧滑把手。
 - **配置备份**：支持 JSON 导出 / 导入（自动排除 API Key）。
 
@@ -56,6 +113,24 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 - 构建脚本不会内置任何默认密码；若 `keystore/appdrawer-release.jks` 不存在，将自动生成一份本地签名文件（**切勿提交 `.jks` 文件到 Git 仓库**）。
 - 构建产物位于 `dist/智能分类抽屉-v2.1.3.apk`。
 - 核心逻辑单元测试：`tests/CoreLogicTest.java`（需配合 `org.json` 实现运行，涵盖 `RuleEngine`、`PinyinHelper` 与 `AiClient` 解析，当前 63 项用例全部通过）。
+
+## Roadmap / 待办事项
+
+### 已完成（v2.1.3）
+- [x] 纯原生 Java 11 零依赖构建、Google 四色矢量图标与双层毛玻璃质感
+- [x] 「宁细勿粗」多标签分类、流式 3 路并发 AI 与 `已知:` 高置信度规则提示
+- [x] 边缘侧滑把手、桌面分类小组件、Quick Settings 磁贴与四段网络测速诊断
+- [x] Android Keystore（AES-256-GCM）硬件级密钥加密与 JSON 配置导入导出
+
+### 计划中
+- [ ] **接入更多 AI 模型与快捷拉取**：内置 Claude / 火山方舟 / 智谱 GLM 预设，支持从 `/models` 自动拉取可用模型列表
+- [ ] **扩充本地离线规则词典**：持续完善国产与开源高频应用规则，降低首次分类对 AI Token 的依赖
+- [ ] **侧滑把手与视觉个性化**：支持自定义把手宽度 / 透明度 / 震动反馈，适配 Material You 动态取色与分类图标定制
+- [ ] **新装应用增量提示与云备份**：自动识别新安装 / 卸载应用并一键补分类，探索 WebDAV 加密同步配置
+- [ ] **国际化与无障碍优化**：补全英文界面、TalkBack 无障碍朗读标签及大字号排版适配
+- [ ] **工程化与社区协作**：接入 GitHub Actions 自动编译与单元测试，完善分类规则 PR 模板
+
+> 有特别想要的功能？欢迎在 [Issues](https://github.com/feiflyfly/SmartAppDrawer/issues) 提建议，或者直接给 `assets/default_rules.json` 提 PR！
 
 ## 配置自愿赞助 / 捐赠入口
 
