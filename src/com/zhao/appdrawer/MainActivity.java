@@ -164,6 +164,12 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @Override
     protected void onResume() {
         super.onResume();
+        if (prefs.isWallpaperBg()) {
+            theme.applyWindowStyle(this, root, prefs.isGlassOn(), true, prefs.getBlurRadius());
+        }
+        if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
+            toggleEdgeService(true);
+        }
         if (initialLoadDone) {
             // Silently refresh apps/usage stats so newly installed apps & UsageStats updates appear
             loadAppsAsync();
@@ -478,6 +484,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
         grid.setHorizontalSpacing(dp(7));
         grid.setVerticalSpacing(dp(8));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setScrollingCacheEnabled(false);
+        grid.setCacheColorHint(Color.TRANSPARENT);
+        grid.setFadingEdgeLength(0);
         grid.setClipToPadding(false);
         grid.setPadding(dp(1), dp(3), dp(1), dp(14));
         grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -960,6 +969,12 @@ public class MainActivity extends Activity implements DialogsController.Host {
             dialogs.showSettings();
             return;
         }
+        String lowerBase = base.toLowerCase(Locale.ROOT);
+        boolean isLocal = lowerBase.contains("127.0.0.1") || lowerBase.contains("localhost");
+        if (key.isEmpty() && !isLocal) {
+            dialogs.showNoApiKeyGuide();
+            return;
+        }
         if (allApps.isEmpty()) {
             toast("应用还没扫描完，稍等一下");
             return;
@@ -1256,7 +1271,11 @@ public class MainActivity extends Activity implements DialogsController.Host {
     public void toggleEdgeService(boolean enable) {
         Intent svc = new Intent(this, EdgeSidebarService.class);
         if (enable && Settings.canDrawOverlays(this)) {
-            startService(svc);
+            if (Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
         } else {
             stopService(svc);
         }
@@ -1265,6 +1284,17 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @Override
     public void triggerAiClassify() {
         startAiClassify(prefs.isAiIncremental());
+    }
+
+    @Override
+    public void runLocalRuleReclassify() {
+        repo.reResolveAllCategories(allApps);
+        int matched = 0;
+        for (AppItem a : allApps) {
+            if (!a.hidden && !RuleEngine.CAT_OTHER.equals(a.primaryCategory)) matched++;
+        }
+        onDataChanged(true);
+        toast("已用本地规则重分：" + matched + "/" + allApps.size() + " 个应用已归类");
     }
 
     private int dp(float v) { return theme.dp(this, v); }
