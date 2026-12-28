@@ -40,11 +40,15 @@ public class PrefsStore {
     // Visual & UX keys
     public static final String K_GLASS_ON = "glass_on";
     public static final String K_GLASS_FROST = "glass_frost";
+    public static final String K_BG_ALPHA = "bg_alpha"; // 0..100
     public static final String K_WALLPAPER_BG = "wallpaper_bg";
     public static final String K_BLUR_RADIUS = "blur_radius";
     public static final String K_HIDE_NAMES = "hide_names";
+    public static final String K_HIDE_TAB_COUNTS = "hide_tab_counts";
+    public static final String K_THEME_MODE = "theme_mode"; // 0=system, 1=light, 2=dark
     public static final String K_GRID_COLS = "grid_cols"; // 0 = auto
     public static final String K_SORT_MODE = "sort_mode"; // 0=name, 1=smart/common, 2=recent, 3=install
+    public static final String K_ONBOARDING_DONE = "onboarding_done";
     public static final String K_EDGE_ENABLED = "edge_enabled";
     public static final String K_EDGE_SIDE = "edge_side"; // 0=right, 1=left
     public static final String K_EDGE_Y_PCT = "edge_y_pct"; // 15..85
@@ -53,12 +57,15 @@ public class PrefsStore {
     public static final String K_EDGE_WIDTH_DP = "edge_width_dp"; // 2..20
     public static final String K_EDGE_COLOR = "edge_color_idx"; // 0..4
 
-    // Optimal visual defaults ("视觉最佳")
+    // Optimal visual defaults ("视觉最佳" - Liquid Glass)
     public static final boolean DEFAULT_GLASS_ON = true;
     public static final int DEFAULT_GLASS_FROST = 68;
+    public static final int DEFAULT_BG_ALPHA = 92;
     public static final boolean DEFAULT_WALLPAPER_BG = false;
     public static final int DEFAULT_BLUR_RADIUS = 48;
     public static final boolean DEFAULT_HIDE_NAMES = false;
+    public static final boolean DEFAULT_HIDE_TAB_COUNTS = false;
+    public static final int DEFAULT_THEME_MODE = 0; // 0=follow system
     public static final int DEFAULT_GRID_COLS = 0; // auto
     public static final boolean DEFAULT_HIDE_EMPTY_CATS = true;
 
@@ -149,12 +156,17 @@ public class PrefsStore {
     // ---- Visual & UX ----
     public boolean isGlassOn() { return prefs.getBoolean(K_GLASS_ON, DEFAULT_GLASS_ON); }
     public int getFrost() { return clamp(prefs.getInt(K_GLASS_FROST, DEFAULT_GLASS_FROST), 0, 100); }
+    public int getBgAlpha() { return clamp(prefs.getInt(K_BG_ALPHA, DEFAULT_BG_ALPHA), 0, 100); }
     public boolean isWallpaperBg() { return prefs.getBoolean(K_WALLPAPER_BG, DEFAULT_WALLPAPER_BG); }
     public int getBlurRadius() { return clamp(prefs.getInt(K_BLUR_RADIUS, DEFAULT_BLUR_RADIUS), 0, 120); }
     public boolean isHideNames() { return prefs.getBoolean(K_HIDE_NAMES, DEFAULT_HIDE_NAMES); }
+    public boolean isHideTabCounts() { return prefs.getBoolean(K_HIDE_TAB_COUNTS, DEFAULT_HIDE_TAB_COUNTS); }
+    public int getThemeMode() { return clamp(prefs.getInt(K_THEME_MODE, DEFAULT_THEME_MODE), 0, 2); }
     public int getGridCols() { return clamp(prefs.getInt(K_GRID_COLS, DEFAULT_GRID_COLS), 0, 6); }
     public int getSortMode() { return clamp(prefs.getInt(K_SORT_MODE, SORT_NAME), 0, 3); }
     public boolean isHideEmptyCats() { return prefs.getBoolean(K_HIDE_EMPTY_CATS, DEFAULT_HIDE_EMPTY_CATS); }
+    public boolean isOnboardingDone() { return prefs.getBoolean(K_ONBOARDING_DONE, false); }
+    public void setOnboardingDone(boolean done) { prefs.edit().putBoolean(K_ONBOARDING_DONE, done).apply(); }
     public boolean isEdgeEnabled() { return prefs.getBoolean(K_EDGE_ENABLED, false); }
     public int getEdgeSide() { return clamp(prefs.getInt(K_EDGE_SIDE, DEFAULT_EDGE_SIDE), 0, 1); }
     public int getEdgeYPct() { return clamp(prefs.getInt(K_EDGE_Y_PCT, DEFAULT_EDGE_Y_PCT), 15, 85); }
@@ -182,22 +194,27 @@ public class PrefsStore {
                 .apply();
     }
 
-    public void saveAppearance(boolean glassOn, int frost, boolean wallpaperBg, int blurRadius,
-                               boolean hideNames, int gridCols, boolean hideEmptyCats) {
+    public void saveAppearance(boolean glassOn, int frost, int bgAlpha, boolean wallpaperBg, int blurRadius,
+                               boolean hideNames, boolean hideTabCounts, int themeMode,
+                               int gridCols, boolean hideEmptyCats) {
         prefs.edit()
                 .putBoolean(K_GLASS_ON, glassOn)
                 .putInt(K_GLASS_FROST, clamp(frost, 0, 100))
+                .putInt(K_BG_ALPHA, clamp(bgAlpha, 0, 100))
                 .putBoolean(K_WALLPAPER_BG, wallpaperBg)
                 .putInt(K_BLUR_RADIUS, clamp(blurRadius, 0, 120))
                 .putBoolean(K_HIDE_NAMES, hideNames)
+                .putBoolean(K_HIDE_TAB_COUNTS, hideTabCounts)
+                .putInt(K_THEME_MODE, clamp(themeMode, 0, 2))
                 .putInt(K_GRID_COLS, clamp(gridCols, 0, 6))
                 .putBoolean(K_HIDE_EMPTY_CATS, hideEmptyCats)
                 .apply();
     }
 
     public void resetAppearanceToDefault() {
-        saveAppearance(DEFAULT_GLASS_ON, DEFAULT_GLASS_FROST, DEFAULT_WALLPAPER_BG,
-                DEFAULT_BLUR_RADIUS, DEFAULT_HIDE_NAMES, DEFAULT_GRID_COLS, DEFAULT_HIDE_EMPTY_CATS);
+        saveAppearance(DEFAULT_GLASS_ON, DEFAULT_GLASS_FROST, DEFAULT_BG_ALPHA,
+                DEFAULT_WALLPAPER_BG, DEFAULT_BLUR_RADIUS, DEFAULT_HIDE_NAMES,
+                DEFAULT_HIDE_TAB_COUNTS, DEFAULT_THEME_MODE, DEFAULT_GRID_COLS, DEFAULT_HIDE_EMPTY_CATS);
     }
 
     // ---- AI Config ----
@@ -702,9 +719,12 @@ public class PrefsStore {
             JSONObject settings = new JSONObject();
             settings.put(K_GLASS_ON, isGlassOn());
             settings.put(K_GLASS_FROST, getFrost());
+            settings.put(K_BG_ALPHA, getBgAlpha());
             settings.put(K_WALLPAPER_BG, isWallpaperBg());
             settings.put(K_BLUR_RADIUS, getBlurRadius());
             settings.put(K_HIDE_NAMES, isHideNames());
+            settings.put(K_HIDE_TAB_COUNTS, isHideTabCounts());
+            settings.put(K_THEME_MODE, getThemeMode());
             settings.put(K_GRID_COLS, getGridCols());
             settings.put(K_SORT_MODE, getSortMode());
             settings.put(K_HIDE_EMPTY_CATS, isHideEmptyCats());
@@ -754,9 +774,12 @@ public class PrefsStore {
             if (s != null) {
                 if (s.has(K_GLASS_ON)) ed.putBoolean(K_GLASS_ON, s.optBoolean(K_GLASS_ON));
                 if (s.has(K_GLASS_FROST)) ed.putInt(K_GLASS_FROST, clamp(s.optInt(K_GLASS_FROST), 0, 100));
+                if (s.has(K_BG_ALPHA)) ed.putInt(K_BG_ALPHA, clamp(s.optInt(K_BG_ALPHA), 0, 100));
                 if (s.has(K_WALLPAPER_BG)) ed.putBoolean(K_WALLPAPER_BG, s.optBoolean(K_WALLPAPER_BG));
                 if (s.has(K_BLUR_RADIUS)) ed.putInt(K_BLUR_RADIUS, clamp(s.optInt(K_BLUR_RADIUS), 0, 120));
                 if (s.has(K_HIDE_NAMES)) ed.putBoolean(K_HIDE_NAMES, s.optBoolean(K_HIDE_NAMES));
+                if (s.has(K_HIDE_TAB_COUNTS)) ed.putBoolean(K_HIDE_TAB_COUNTS, s.optBoolean(K_HIDE_TAB_COUNTS));
+                if (s.has(K_THEME_MODE)) ed.putInt(K_THEME_MODE, clamp(s.optInt(K_THEME_MODE), 0, 2));
                 if (s.has(K_GRID_COLS)) ed.putInt(K_GRID_COLS, clamp(s.optInt(K_GRID_COLS), 0, 6));
                 if (s.has(K_SORT_MODE)) ed.putInt(K_SORT_MODE, clamp(s.optInt(K_SORT_MODE), 0, 3));
                 if (s.has(K_HIDE_EMPTY_CATS)) ed.putBoolean(K_HIDE_EMPTY_CATS, s.optBoolean(K_HIDE_EMPTY_CATS));
