@@ -183,10 +183,13 @@ public final class ThemeUtils {
 
         // Real wallpaper transparency + Android 12+ Window blur behind
         if (wallpaperBg) {
+            window.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int scrimAlpha = night ? 115 : 135;
+            int scrimAlpha = night ? 128 : 148;
             if (Build.VERSION.SDK_INT >= 31) {
+                window.setDimAmount(0f);
                 boolean blurSupported = false;
                 try {
                     blurSupported = activity.getWindowManager().isCrossWindowBlurEnabled();
@@ -197,16 +200,17 @@ public final class ThemeUtils {
                     lp.setBlurBehindRadius(blurRadius);
                     window.setAttributes(lp);
                     window.setBackgroundBlurRadius(blurRadius);
-                    scrimAlpha = night ? 92 : 110;
+                    scrimAlpha = night ? 115 : 138;
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
                     window.setBackgroundBlurRadius(0);
-                    scrimAlpha = night ? 155 : 175;
+                    scrimAlpha = night ? 165 : 185;
                 }
             }
-            int base = night ? Color.parseColor("#0E131A") : Color.parseColor("#F4F7FB");
+            int base = night ? Color.parseColor("#0F1520") : Color.parseColor("#F5F8FD");
             root.setBackgroundColor(Color.argb(scrimAlpha, Color.red(base), Color.green(base), Color.blue(base)));
         } else {
+            window.setFormat(android.graphics.PixelFormat.OPAQUE);
             window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
             if (Build.VERSION.SDK_INT >= 31) {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
