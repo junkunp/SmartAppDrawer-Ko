@@ -54,6 +54,7 @@ final class DialogsController {
         void toggleEdgeService(boolean enable);
         void enterMultiSelect(AppItem initial);
         void triggerAiClassify();
+        void runLocalRuleReclassify();
     }
 
     private final MainActivity activity;
@@ -464,6 +465,19 @@ final class DialogsController {
         });
         refreshEdgePreview.run();
 
+        Button keepAliveBtn = new Button(activity);
+        keepAliveBtn.setText("防后台误杀：去系统设置设为「允许后台 / 无耗电限制」");
+        keepAliveBtn.setAllCaps(false);
+        keepAliveBtn.setOnClickListener(v -> {
+            toast("请在「耗电管理 / 自启动」中允许后台运行");
+            try {
+                Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + activity.getPackageName()));
+                activity.startActivity(intent);
+            } catch (Throwable ignored) {}
+        });
+        root.addView(keepAliveBtn);
+
         // AI Config
         root.addView(sectionLabel("AI 智能分类配置"));
         Spinner provSpinner = new Spinner(activity);
@@ -482,6 +496,13 @@ final class DialogsController {
         root.addView(subLabel("API Key（Keystore 硬件加密，本地 Ollama 可留空）"));
         EditText keyEt = field("sk-… 或留空", prefs.getApiKey(), true);
         root.addView(keyEt);
+
+        Button freeKeyBtn = new Button(activity);
+        freeKeyBtn.setText("没有 Key？点此 1 分钟免费领取（硅基流动 / 魔搭 / Gemini）");
+        freeKeyBtn.setAllCaps(false);
+        freeKeyBtn.setTextColor(th.colorAccent);
+        freeKeyBtn.setOnClickListener(v -> showFreeKeyProvidersDialog());
+        root.addView(freeKeyBtn);
 
         Button testBtn = new Button(activity);
         testBtn.setText("测试连接");
@@ -599,7 +620,7 @@ final class DialogsController {
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(root);
-        builder().setTitle("设置 · v2.1.4")
+        builder().setTitle("设置 · v2.1.5")
                 .setView(scroll)
                 .setPositiveButton("保存", (d, w) -> {
                     int colPos = colsSpinner.getSelectedItemPosition();
@@ -841,6 +862,113 @@ final class DialogsController {
         } catch (Throwable e) {
             toast("无法打开链接：" + url);
         }
+    }
+
+    // ---- 2.5 No-Key Friendly Fallback & Free Key Guide ----
+    void showNoApiKeyGuide() {
+        builder().setTitle("未填写 API Key · 仍可免费使用")
+                .setMessage("软件已内置本地离线规则（覆盖 500+ 常见应用），不填 Key 也已自动分好大部分软件。\n\n"
+                        + "如需用 AI 对剩余小众应用做精细多标签分类：\n"
+                        + "• 可直接免费领取一个 API Key（硅基流动 / 魔搭 / Gemini，1 分钟搞定）\n"
+                        + "• 或先点「用本地规则重分」立即刷新")
+                .setPositiveButton("免费领 Key", (d, w) -> showFreeKeyProvidersDialog())
+                .setNeutralButton("用本地规则重分", (d, w) -> host.runLocalRuleReclassify())
+                .setNegativeButton("去填 Key", (d, w) -> showSettings())
+                .show();
+    }
+
+    void showFreeKeyProvidersDialog() {
+        ThemeUtils th = host.getThemeUtils();
+        LinearLayout box = dialogContainer();
+
+        TextView intro = new TextView(activity);
+        intro.setText("以下服务均提供免费额度，点击即可打开官网领 Key，或一键切好对应预设：");
+        intro.setTextSize(13f);
+        intro.setTextColor(th.colorText);
+        intro.setPadding(0, 0, 0, th.dp(activity, 10));
+        box.addView(intro);
+
+        addFreeProviderCard(box,
+                "1. 硅基流动 SiliconFlow（国内推荐）",
+                "注册送免费体验额度，7B/8B 模型长期免费、国内直连极快。",
+                3, "https://cloud.siliconflow.cn/");
+        addFreeProviderCard(box,
+                "2. 魔搭 ModelScope（零门槛）",
+                "绑定账号每日免费 API 调用次数，国内直连无需特殊网络。",
+                4, "https://modelscope.cn/my/myaccesstoken");
+        addFreeProviderCard(box,
+                "3. Google Gemini（AI Studio）",
+                "官方提供免费额度层（gemini-3.1-flash-lite），适合有网络环境。",
+                0, "https://aistudio.google.com/apikey");
+        addFreeProviderCard(box,
+                "4. 本地 Ollama（完全免 Key）",
+                "局域网连电脑本地模型，零费用、零数据外传。",
+                5, "https://ollama.com/");
+
+        ScrollView sv = new ScrollView(activity);
+        sv.addView(box);
+        builder().setTitle("1 分钟免费获取 API Key")
+                .setView(sv)
+                .setPositiveButton("关闭", null)
+                .show();
+    }
+
+    private void addFreeProviderCard(LinearLayout parent, String title, String desc, int providerIdx, String url) {
+        ThemeUtils th = host.getThemeUtils();
+        PrefsStore prefs = host.getPrefs();
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(th.dp(activity, 12), th.dp(activity, 10), th.dp(activity, 12), th.dp(activity, 10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(th.dp(activity, 12f));
+        bg.setColor(th.night ? Color.argb(36, 255, 255, 255) : Color.argb(14, 15, 23, 42));
+        bg.setStroke(Math.max(1, th.dp(activity, 0.8f)), th.night ? 0x26FFFFFF : 0x1A0F172A);
+        card.setBackground(bg);
+
+        TextView tvTitle = new TextView(activity);
+        tvTitle.setText(title);
+        tvTitle.setTextSize(14f);
+        tvTitle.setTextColor(th.colorText);
+        card.addView(tvTitle);
+
+        TextView tvDesc = new TextView(activity);
+        tvDesc.setText(desc);
+        tvDesc.setTextSize(12f);
+        tvDesc.setTextColor(th.colorSub);
+        tvDesc.setPadding(0, th.dp(activity, 3), 0, th.dp(activity, 8));
+        card.addView(tvDesc);
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Button openBtn = new Button(activity);
+        openBtn.setText("打开官网领 Key");
+        openBtn.setAllCaps(false);
+        openBtn.setOnClickListener(v -> openExternalUrl(url));
+        row.addView(openBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button pickBtn = new Button(activity);
+        pickBtn.setText("选用此预设");
+        pickBtn.setAllCaps(false);
+        pickBtn.setTextColor(th.colorAccent);
+        pickBtn.setOnClickListener(v -> {
+            prefs.saveAiConfig(
+                    providerIdx,
+                    AiClient.PROVIDER_BASES[providerIdx],
+                    AiClient.PROVIDER_MODELS[providerIdx],
+                    prefs.getApiKey(),
+                    prefs.getAiInstruction(),
+                    prefs.isAiJsonMode(),
+                    prefs.isAiIncremental());
+            toast("已切换到 " + AiClient.PROVIDER_NAMES[providerIdx]);
+            showSettings();
+        });
+        row.addView(pickBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(row);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = th.dp(activity, 8);
+        parent.addView(card, lp);
     }
 
     // ---- 3. App Multi-Tag Picker ----
