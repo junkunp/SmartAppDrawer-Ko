@@ -27,6 +27,14 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -121,7 +129,7 @@ final class DialogsController {
         LinearLayout root = dialogContainer();
 
         // Appearance
-        root.addView(sectionLabel("外观与壁纸模糊"));
+        root.addView(sectionLabel("外观、主题与液态玻璃"));
         TextView presetStatusLbl = new TextView(activity);
         presetStatusLbl.setTextSize(12);
         presetStatusLbl.setTextColor(th.colorSub);
@@ -136,15 +144,22 @@ final class DialogsController {
         prLp.bottomMargin = th.dp(activity, 6);
         root.addView(presetRow, prLp);
 
-        TextView pBest = presetChip("视觉最佳(默认)");
-        TextView pWall = presetChip("壁纸毛玻璃");
+        TextView pBest = presetChip("液态玻璃(默认)");
+        TextView pWall = presetChip("壁纸透视");
         TextView pFlat = presetChip("极简纯净");
         presetRow.addView(pBest, presetChipLp(th, true));
         presetRow.addView(pWall, presetChipLp(th, true));
         presetRow.addView(pFlat, presetChipLp(th, false));
 
+        root.addView(subLabel("浅色 / 深色主题"));
+        Spinner themeSpinner = new Spinner(activity);
+        themeSpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"跟随系统（浅色 / 深色自动切换）", "始终浅色模式", "始终深色模式"}));
+        themeSpinner.setSelection(prefs.getThemeMode());
+        root.addView(themeSpinner);
+
         Switch glassSw = new Switch(activity);
-        glassSw.setText("玻璃拟态卡片");
+        glassSw.setText("液态玻璃高光卡片");
         glassSw.setTextColor(th.colorText);
         glassSw.setChecked(prefs.isGlassOn());
         root.addView(glassSw);
@@ -157,8 +172,15 @@ final class DialogsController {
         frostBar.setEnabled(prefs.isGlassOn());
         root.addView(frostBar);
 
+        TextView bgAlphaLbl = subLabel("背景不透明度 " + prefs.getBgAlpha() + "%（<100% 自动透出桌面壁纸）");
+        root.addView(bgAlphaLbl);
+        SeekBar bgAlphaBar = new SeekBar(activity);
+        bgAlphaBar.setMax(100);
+        bgAlphaBar.setProgress(prefs.getBgAlpha());
+        root.addView(bgAlphaBar);
+
         Switch wallpaperSw = new Switch(activity);
-        wallpaperSw.setText("透视真实桌面壁纸");
+        wallpaperSw.setText("开启桌面壁纸实时模糊（Android 12+）");
         wallpaperSw.setTextColor(th.colorText);
         wallpaperSw.setChecked(prefs.isWallpaperBg());
         root.addView(wallpaperSw);
@@ -177,6 +199,12 @@ final class DialogsController {
         hideNamesSw.setTextColor(th.colorText);
         hideNamesSw.setChecked(prefs.isHideNames());
         root.addView(hideNamesSw);
+
+        Switch hideTabCountsSw = new Switch(activity);
+        hideTabCountsSw.setText("隐藏分类栏应用数量（仅显示分类名）");
+        hideTabCountsSw.setTextColor(th.colorText);
+        hideTabCountsSw.setChecked(prefs.isHideTabCounts());
+        root.addView(hideTabCountsSw);
 
         Switch hideEmptySw = new Switch(activity);
         hideEmptySw.setText("隐藏空分类（推荐，搭配细分分类更清爽）");
@@ -204,28 +232,32 @@ final class DialogsController {
         Runnable refreshVisualPresetState = () -> {
             boolean g = glassSw.isChecked();
             int f = frostBar.getProgress();
+            int ba = bgAlphaBar.getProgress();
             boolean w = wallpaperSw.isChecked();
             int b = blurBar.getProgress();
             boolean hn = hideNamesSw.isChecked();
+            boolean htc = hideTabCountsSw.isChecked();
             boolean he = hideEmptySw.isChecked();
             int colPos = colsSpinner.getSelectedItemPosition();
 
             boolean isBest = g == PrefsStore.DEFAULT_GLASS_ON
                     && f == PrefsStore.DEFAULT_GLASS_FROST
+                    && ba == PrefsStore.DEFAULT_BG_ALPHA
                     && w == PrefsStore.DEFAULT_WALLPAPER_BG
                     && b == PrefsStore.DEFAULT_BLUR_RADIUS
                     && hn == PrefsStore.DEFAULT_HIDE_NAMES
+                    && htc == PrefsStore.DEFAULT_HIDE_TAB_COUNTS
                     && he == PrefsStore.DEFAULT_HIDE_EMPTY_CATS
                     && colPos == 0;
-            boolean isWall = g && f == 54 && w && b == 56 && !hn && he && colPos == 0;
-            boolean isFlat = !g && !w && !hn && he && colPos == 0;
+            boolean isWall = g && f == 54 && ba == 58 && w && b == 48 && !hn && !htc && he && colPos == 0;
+            boolean isFlat = !g && ba == 100 && !w && !hn && !htc && he && colPos == 0;
 
             stylePresetChip(pBest, isBest, th);
             stylePresetChip(pWall, isWall, th);
             stylePresetChip(pFlat, isFlat, th);
-            if (isBest) presetStatusLbl.setText("当前挡位：视觉最佳（默认推荐）");
-            else if (isWall) presetStatusLbl.setText("当前挡位：壁纸毛玻璃（Android 12+ 推荐）");
-            else if (isFlat) presetStatusLbl.setText("当前挡位：极简纯净（低开销）");
+            if (isBest) presetStatusLbl.setText("当前挡位：液态玻璃 · 视觉最佳（默认推荐）");
+            else if (isWall) presetStatusLbl.setText("当前挡位：壁纸透视毛玻璃");
+            else if (isFlat) presetStatusLbl.setText("当前挡位：极简纯净（零透明）");
             else presetStatusLbl.setText("当前挡位：自定义");
         };
 
@@ -236,6 +268,14 @@ final class DialogsController {
         frostBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
                 frostLbl.setText("卡片磨砂透明度 " + p + "%（默认 " + PrefsStore.DEFAULT_GLASS_FROST + "%）");
+                refreshVisualPresetState.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        bgAlphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                bgAlphaLbl.setText("背景不透明度 " + p + "%（<100% 自动透出桌面壁纸）");
                 refreshVisualPresetState.run();
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
@@ -255,6 +295,7 @@ final class DialogsController {
             @Override public void onStopTrackingTouch(SeekBar sb) {}
         });
         hideNamesSw.setOnCheckedChangeListener((btn, c) -> refreshVisualPresetState.run());
+        hideTabCountsSw.setOnCheckedChangeListener((btn, c) -> refreshVisualPresetState.run());
         hideEmptySw.setOnCheckedChangeListener((btn, c) -> refreshVisualPresetState.run());
         colsSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
@@ -264,11 +305,14 @@ final class DialogsController {
         });
 
         Runnable applyBestPreset = () -> {
+            themeSpinner.setSelection(PrefsStore.DEFAULT_THEME_MODE);
             glassSw.setChecked(PrefsStore.DEFAULT_GLASS_ON);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
+            bgAlphaBar.setProgress(PrefsStore.DEFAULT_BG_ALPHA);
             wallpaperSw.setChecked(PrefsStore.DEFAULT_WALLPAPER_BG);
             blurBar.setProgress(PrefsStore.DEFAULT_BLUR_RADIUS);
             hideNamesSw.setChecked(PrefsStore.DEFAULT_HIDE_NAMES);
+            hideTabCountsSw.setChecked(PrefsStore.DEFAULT_HIDE_TAB_COUNTS);
             hideEmptySw.setChecked(PrefsStore.DEFAULT_HIDE_EMPTY_CATS);
             colsSpinner.setSelection(0);
             refreshVisualPresetState.run();
@@ -277,9 +321,11 @@ final class DialogsController {
         pWall.setOnClickListener(v -> {
             glassSw.setChecked(true);
             frostBar.setProgress(54);
+            bgAlphaBar.setProgress(58);
             wallpaperSw.setChecked(true);
-            blurBar.setProgress(56);
+            blurBar.setProgress(48);
             hideNamesSw.setChecked(false);
+            hideTabCountsSw.setChecked(false);
             hideEmptySw.setChecked(true);
             colsSpinner.setSelection(0);
             refreshVisualPresetState.run();
@@ -287,9 +333,11 @@ final class DialogsController {
         pFlat.setOnClickListener(v -> {
             glassSw.setChecked(false);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
+            bgAlphaBar.setProgress(100);
             wallpaperSw.setChecked(false);
             blurBar.setProgress(0);
             hideNamesSw.setChecked(false);
+            hideTabCountsSw.setChecked(false);
             hideEmptySw.setChecked(true);
             colsSpinner.setSelection(0);
             refreshVisualPresetState.run();
@@ -620,7 +668,7 @@ final class DialogsController {
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(root);
-        builder().setTitle("设置 · v2.1.5")
+        builder().setTitle("设置 · v" + getAppVersionName())
                 .setView(scroll)
                 .setPositiveButton("保存", (d, w) -> {
                     int colPos = colsSpinner.getSelectedItemPosition();
@@ -628,9 +676,12 @@ final class DialogsController {
                     prefs.saveAppearance(
                             glassSw.isChecked(),
                             frostBar.getProgress(),
+                            bgAlphaBar.getProgress(),
                             wallpaperSw.isChecked(),
                             blurBar.getProgress(),
                             hideNamesSw.isChecked(),
+                            hideTabCountsSw.isChecked(),
+                            themeSpinner.getSelectedItemPosition(),
                             cols,
                             hideEmptySw.isChecked());
                     prefs.saveAiConfig(
@@ -717,13 +768,20 @@ final class DialogsController {
                     .show();
         });
 
+        labels.add("使用教程（新手引导 / 图文指南）");
+        actions.add(this::showGuideChooser);
+
+        labels.add("检查更新（GitHub Releases）");
+        actions.add(this::checkForUpdates);
+
         labels.add("支持作者 / 请喝杯咖啡");
         actions.add(this::showSponsorDialog);
 
-        labels.add("关于 智能分类抽屉 v2.1.3");
-        actions.add(() -> builder().setTitle("智能分类抽屉 v2.1.3")
-                .setMessage("零第三方依赖 · Google 质感与强迫症懒人体验\n\n核心特性：\n• Google 四色立体渐变图标 & 蓝白毛玻璃高光视觉\n• 宁细勿粗的多标签 AI 分类（允许跨类重复出现）\n• 单行等高卡片 + 长按右侧标签一键删除/重排\n• 升级内置精细规则与 AI「已知」防误判提示\n• 内置微信 / 支付宝自愿支持入口（无广告、无弹窗）")
-                .setNeutralButton("支持作者", (d, w) -> showSponsorDialog())
+        String ver = getAppVersionName();
+        labels.add("关于 智能分类抽屉 v" + ver);
+        actions.add(() -> builder().setTitle("智能分类抽屉 v" + ver)
+                .setMessage("零第三方依赖 · Google 质感与强迫症懒人体验\n\n核心特性：\n• 液态玻璃质感 & 跟随系统浅色/深色自适应\n• 宁细勿粗的多标签 AI 分类（允许跨类重复出现）\n• 528 条内置离线规则 + 1 分钟免费领 Key 指南\n• 单手边缘把手防后台误杀 + 图文新手引导\n• 内置微信 / 支付宝自愿支持入口（无广告、无弹窗）")
+                .setNeutralButton("使用教程", (d, w) -> showGuideChooser())
                 .setPositiveButton("知道了", null)
                 .show());
 
@@ -969,6 +1027,197 @@ final class DialogsController {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = th.dp(activity, 8);
         parent.addView(card, lp);
+    }
+
+    // ---- 2.6 Onboarding, Illustrated Guide & Update Checker ----
+    void showGuideChooser() {
+        String[] items = {
+                "查看 3 步新手引导（应用内速览）",
+                "打开在线图文教程（含 4 张高清图卡）"
+        };
+        builder().setTitle("使用教程")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        showOnboardingGuide(true);
+                    } else {
+                        String repo = activity.getString(R.string.github_repo_url).trim();
+                        if (repo.isEmpty()) repo = "https://github.com/feiflyfly/SmartAppDrawer";
+                        openExternalUrl(repo + "/blob/main/docs/USER_GUIDE.md");
+                    }
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    void showOnboardingGuide(boolean replay) {
+        final String[] titles = {
+                "欢迎使用智能分类抽屉（1/3）",
+                "极速全局搜索 · 回车直启（2/3）",
+                "随时呼出 & 免费 AI 分类（3/3）"
+        };
+        final String[] bodies = {
+                "1. 打开即用，无需 Key\n"
+                        + "内置 528 条关键词 + 75 条包名规则，已自动分出外卖、政务社保、购物支付等细分小类。\n\n"
+                        + "2. 一应用多标签（•• 标记）\n"
+                        + "• 长按右侧分类标签：1 秒删除 / 改名 / 合并\n"
+                        + "• 长按任意应用图标：手动多标签 / 置顶 / 隐藏",
+                "• 在任意分类下点击顶部搜索框，输入名称、拼音全拼或首字母（如 zfb）。\n"
+                        + "• 默认跨「全部」未隐藏应用检索，按输入法右下角回车键即可直接打开第一个匹配应用！\n\n"
+                        + "提示：在「⚙ 设置」授权使用情况访问后，「常用 / 最近」排序会更准确。",
+                "• 边缘侧滑把手：在「⚙ 设置」开启后，从右缘往里轻轻一划即可随时呼出（建议顺手点「防后台误杀」）。\n"
+                        + "• 零后台替代：下拉控制中心添加「智能抽屉」磁贴，或添加桌面分类小组件。\n"
+                        + "• AI 精细分类：没填 Key 也能点「✦ AI 分类」查看 1 分钟免费领 Key 指南（硅基流动 / 魔搭 / Gemini）。"
+        };
+        showOnboardingStep(0, titles, bodies, replay);
+    }
+
+    private void showOnboardingStep(int step, String[] titles, String[] bodies, boolean replay) {
+        if (!host.isAlive()) return;
+        PrefsStore prefs = host.getPrefs();
+        AlertDialog.Builder b = builder()
+                .setTitle(titles[step])
+                .setMessage(bodies[step]);
+
+        if (step < titles.length - 1) {
+            b.setPositiveButton("下一步", (d, w) -> showOnboardingStep(step + 1, titles, bodies, replay));
+        } else {
+            b.setPositiveButton("开始使用", (d, w) -> prefs.setOnboardingDone(true));
+        }
+        if (step > 0) {
+            b.setNeutralButton("上一步", (d, w) -> showOnboardingStep(step - 1, titles, bodies, replay));
+        } else {
+            b.setNeutralButton("在线图文教程", (d, w) -> {
+                prefs.setOnboardingDone(true);
+                String repo = activity.getString(R.string.github_repo_url).trim();
+                if (repo.isEmpty()) repo = "https://github.com/feiflyfly/SmartAppDrawer";
+                openExternalUrl(repo + "/blob/main/docs/USER_GUIDE.md");
+            });
+        }
+        if (!replay || step < titles.length - 1) {
+            b.setNegativeButton("跳过", (d, w) -> prefs.setOnboardingDone(true));
+        }
+        b.setOnCancelListener(d -> prefs.setOnboardingDone(true));
+        b.show();
+    }
+
+    void checkForUpdates() {
+        String repo = activity.getString(R.string.github_repo_url).trim();
+        if (repo.isEmpty()) repo = "https://github.com/feiflyfly/SmartAppDrawer";
+        final String releasesPage = repo + "/releases";
+        final String currentVer = getAppVersionName();
+
+        AlertDialog loading = builder().setTitle("检查更新")
+                .setMessage("正在连接 GitHub 查询最新版本…")
+                .setNegativeButton("取消", null)
+                .show();
+
+        new Thread(() -> {
+            String apiUrl = "https://api.github.com/repos/feiflyfly/SmartAppDrawer/releases/latest";
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(apiUrl).openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn.setRequestProperty("User-Agent", "SmartAppDrawer/" + currentVer);
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    throw new RuntimeException("HTTP " + code);
+                }
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                }
+                JSONObject obj = new JSONObject(sb.toString());
+                String tag = obj.optString("tag_name", "").trim();
+                String htmlUrl = obj.optString("html_url", releasesPage);
+                String body = obj.optString("body", "").trim();
+                String apkUrl = "";
+                JSONArray assets = obj.optJSONArray("assets");
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject a = assets.optJSONObject(i);
+                        if (a != null && a.optString("name", "").endsWith(".apk")) {
+                            apkUrl = a.optString("browser_download_url", "");
+                            break;
+                        }
+                    }
+                }
+                final String finalTag = tag;
+                final String finalDownload = apkUrl.isEmpty() ? htmlUrl : apkUrl;
+                final String finalPage = htmlUrl;
+                final String shortNotes = body.length() > 360 ? body.substring(0, 360) + "…" : body;
+                final boolean newer = isNewerVersion(tag, currentVer);
+
+                activity.runOnUiThread(() -> {
+                    if (!host.isAlive() || !loading.isShowing()) return;
+                    loading.dismiss();
+                    if (newer) {
+                        builder().setTitle("发现新版本 " + finalTag)
+                                .setMessage("当前版本：v" + currentVer + "\n最新版本：" + finalTag
+                                        + (shortNotes.isEmpty() ? "" : "\n\n更新内容：\n" + shortNotes))
+                                .setPositiveButton("前往下载更新", (d, w) -> openExternalUrl(finalDownload))
+                                .setNeutralButton("查看发布页", (d, w) -> openExternalUrl(finalPage))
+                                .setNegativeButton("暂不更新", null)
+                                .show();
+                    } else {
+                        builder().setTitle("已是最新版本")
+                                .setMessage("当前版本 v" + currentVer + " 已是最新（GitHub 最新：" + finalTag + "）。")
+                                .setNeutralButton("打开 Releases 页面", (d, w) -> openExternalUrl(finalPage))
+                                .setPositiveButton("知道了", null)
+                                .show();
+                    }
+                });
+            } catch (Throwable e) {
+                activity.runOnUiThread(() -> {
+                    if (!host.isAlive() || !loading.isShowing()) return;
+                    loading.dismiss();
+                    builder().setTitle("检查更新失败")
+                            .setMessage("无法连接到 GitHub（" + e.getMessage() + "）。\n你也可以直接在浏览器打开 Releases 页面查看最新安装包。")
+                            .setPositiveButton("打开 Releases 页面", (d, w) -> openExternalUrl(releasesPage))
+                            .setNegativeButton("关闭", null)
+                            .show();
+                });
+            } finally {
+                if (conn != null) {
+                    try { conn.disconnect(); } catch (Throwable ignored) {}
+                }
+            }
+        }, "check-update").start();
+    }
+
+    private static boolean isNewerVersion(String remoteTag, String localVer) {
+        String r = remoteTag == null ? "" : remoteTag.replaceFirst("^[vV]", "").trim();
+        String l = localVer == null ? "" : localVer.replaceFirst("^[vV]", "").trim();
+        if (r.isEmpty()) return false;
+        String[] rp = r.split("\\.");
+        String[] lp = l.split("\\.");
+        int len = Math.max(rp.length, lp.length);
+        for (int i = 0; i < len; i++) {
+            int rv = i < rp.length ? parseIntSafe(rp[i]) : 0;
+            int lv = i < lp.length ? parseIntSafe(lp[i]) : 0;
+            if (rv != lv) return rv > lv;
+        }
+        return false;
+    }
+
+    private static int parseIntSafe(String s) {
+        try {
+            return Integer.parseInt(s.replaceAll("[^0-9].*$", ""));
+        } catch (Throwable e) {
+            return 0;
+        }
+    }
+
+    private String getAppVersionName() {
+        try {
+            return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+        } catch (Throwable e) {
+            return "2.1.6";
+        }
     }
 
     // ---- 3. App Multi-Tag Picker ----
