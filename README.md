@@ -41,7 +41,7 @@
 ## 截图预览
 
 <p align="center">
-  <img src="docs/demo.gif" width="800" alt="SmartAppDrawer 交互演示：边缘悬浮窗快速打开、AI 流式自动分类、拼音首字母搜索直启" />
+  <img src="docs/demo.gif" width="320" alt="SmartAppDrawer 交互演示：边缘悬浮窗快速打开、AI 流式自动分类、拼音首字母搜索直启" />
   <br />
   <sub>▲ 交互动画演示（8.4s 循环）：<b>① 边缘悬浮窗点一下快速打开</b> → <b>② AI 流式拆解「生活服务」大杂烩（支持一应用多标签）</b> → <b>③ 输入 <code>zfb</code> 秒启支付宝</b></sub>
 </p>

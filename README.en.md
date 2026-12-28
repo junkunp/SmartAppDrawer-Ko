@@ -39,7 +39,7 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/demo.gif" width="800" alt="SmartAppDrawer demo: edge floating window, streaming AI classification, pinyin initials search" />
+  <img src="docs/demo.gif" width="320" alt="SmartAppDrawer demo: edge floating window, streaming AI classification, pinyin initials search" />
   <br />
   <sub>▲ Demo (8.4s loop): <b>① Edge floating window, one tap to open</b> → <b>② Streaming AI breaks up the "Life Services" mess (multi-label)</b> → <b>③ Type <code>zfb</code> to launch Alipay</b></sub>
 </p>
