@@ -16,6 +16,10 @@
 </p>
 
 <p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.1.4"><strong>⬇️ 下载 APK v2.1.4（159KB，开源免费）</strong></a>
 </p>
 
