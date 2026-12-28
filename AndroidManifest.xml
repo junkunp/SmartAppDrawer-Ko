@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.zhao.appdrawer"
-    android:versionCode="13"
-    android:versionName="2.1.4">
+    android:versionCode="14"
+    android:versionName="2.1.5">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Keep optional edge swipe handle alive against aggressive background killing -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Optional: uninstall shortcut inside long-press menu -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Optional: system usage frequency ranking for "常用/最近" (user grants in Settings) -->
@@ -74,10 +77,15 @@
             </intent-filter>
         </service>
 
-        <!-- Optional floating edge handle sidebar -->
+        <!-- Optional floating edge handle sidebar (foreground specialUse prevents background kill) -->
         <service
             android:name=".EdgeSidebarService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating edge swipe handle to open app drawer" />
+        </service>
 
         <!-- Home screen scrollable category folder widget -->
         <receiver
