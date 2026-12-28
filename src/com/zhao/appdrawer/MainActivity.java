@@ -136,7 +136,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = new PrefsStore(this);
-        theme = new ThemeUtils(this);
+        theme = new ThemeUtils(this, prefs.getThemeMode());
         repo = new AppRepository(this, prefs);
         aiClient = new AiClient();
         dialogs = new DialogsController(this, this);
@@ -164,8 +164,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @Override
     protected void onResume() {
         super.onResume();
-        if (prefs.isWallpaperBg()) {
-            theme.applyWindowStyle(this, root, prefs.isGlassOn(), true, prefs.getBlurRadius());
+        if (prefs.isWallpaperBg() || prefs.getBgAlpha() < 100) {
+            theme.applyWindowStyle(this, root, prefs.isGlassOn(), prefs.getBgAlpha(),
+                    prefs.isWallpaperBg(), prefs.getBlurRadius());
         }
         if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
             toggleEdgeService(true);
@@ -179,7 +180,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        theme = new ThemeUtils(this);
+        theme = new ThemeUtils(this, prefs.getThemeMode());
         applyThemeAndStylesInPlace();
     }
 
@@ -487,6 +488,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
         grid.setScrollingCacheEnabled(false);
         grid.setCacheColorHint(Color.TRANSPARENT);
         grid.setFadingEdgeLength(0);
+        grid.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        grid.setPersistentDrawingCache(ViewGroup.PERSISTENT_NO_CACHE);
+        grid.setAlwaysDrawnWithCacheEnabled(false);
         grid.setClipToPadding(false);
         grid.setPadding(dp(1), dp(3), dp(1), dp(14));
         grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -525,6 +529,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
         ScrollView railScroll = new ScrollView(this);
         railScroll.setVerticalScrollBarEnabled(false);
+        railScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         railScroll.setClipToPadding(false);
         chipRow = new LinearLayout(this);
         chipRow.setOrientation(LinearLayout.VERTICAL);
@@ -547,9 +552,11 @@ public class MainActivity extends Activity implements DialogsController.Host {
     }
 
     private void applyThemeAndStylesInPlace() {
+        theme = new ThemeUtils(this, prefs.getThemeMode());
         boolean glass = prefs.isGlassOn();
         int frost = prefs.getFrost();
-        theme.applyWindowStyle(this, root, glass, prefs.isWallpaperBg(), prefs.getBlurRadius());
+        theme.applyWindowStyle(this, root, glass, prefs.getBgAlpha(),
+                prefs.isWallpaperBg(), prefs.getBlurRadius());
         titleView.setTextColor(theme.colorText);
         aiBtn.setBackground(theme.accentGradientPillDrawable(this, 999f, glass));
         moreBtn.setColorFilter(theme.colorText);
@@ -598,6 +605,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             List<AppItem> scanned = repo.scanApps();
             runOnUiThread(() -> {
                 if (!isAlive()) return;
+                boolean firstLoad = !initialLoadDone;
                 allApps.clear();
                 allApps.addAll(scanned);
                 initialLoadDone = true;
@@ -607,6 +615,8 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 if (cur != null && "ai_classify_pending".equals(cur.getStringExtra("action"))) {
                     cur.removeExtra("action");
                     startAiClassify(prefs.isAiIncremental());
+                } else if (firstLoad && !prefs.isOnboardingDone()) {
+                    dialogs.showOnboardingGuide(false);
                 }
             });
         }, "scan-apps").start();
@@ -616,6 +626,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         chipRow.removeAllViews();
         List<String> cats = prefs.getCategoryOrder(repo.getRuleEngine(), allApps);
         boolean hideEmpty = prefs.isHideEmptyCats();
+        boolean hideCounts = prefs.isHideTabCounts();
 
         int hiddenCount = 0;
         for (AppItem a : allApps) if (a.hidden) hiddenCount++;
@@ -639,13 +650,17 @@ public class MainActivity extends Activity implements DialogsController.Host {
             int count = countForTab(tab);
             boolean active = tab.equals(currentTab);
             TextView chip = new TextView(this);
-            String full = tab + "\n" + count;
-            SpannableString ss = new SpannableString(full);
-            int numStart = tab.length() + 1;
-            ss.setSpan(new AbsoluteSizeSpan(10, true), numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            ss.setSpan(new ForegroundColorSpan(active ? Color.argb(215, 255, 255, 255) : theme.colorSub),
-                    numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            chip.setText(ss);
+            if (hideCounts) {
+                chip.setText(tab);
+            } else {
+                String full = tab + "\n" + count;
+                SpannableString ss = new SpannableString(full);
+                int numStart = tab.length() + 1;
+                ss.setSpan(new AbsoluteSizeSpan(10, true), numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ss.setSpan(new ForegroundColorSpan(active ? Color.argb(215, 255, 255, 255) : theme.colorSub),
+                        numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                chip.setText(ss);
+            }
             chip.setTextSize(12);
             chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             chip.setLineSpacing(dp(1), 1.05f);
