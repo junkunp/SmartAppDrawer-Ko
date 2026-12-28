@@ -15,6 +15,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/feiflyfly/SmartAppDrawer?style=flat-square&color=EA4335" alt="MIT License" /></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.1.4"><strong>⬇️ 下载 APK v2.1.4（159KB，开源免费）</strong></a>
+</p>
+
 ---
 
 ## 为什么你需要它？
@@ -25,7 +29,7 @@
 | :--- | :--- | :--- |
 | **分类精细度** | 手动拖拽费时费力，自动分类常把外卖、社保、缴费、求职全塞进「生活服务」 | **宁细勿粗**：AI + 本地规则主动拆出外卖、政务社保、缴费通信等精准小类 |
 | **跨场景应用** | 分类死板，一个应用只能塞一个文件夹，总在纠结放哪 | **一应用多标签**：如 `淘宝闪购 → 外卖 + 购物支付`、`交管12123 → 政务社保 + 出行地图`，右上角 `••` 一目了然 |
-| **呼出与查找** | 回桌面 → 翻页 → 进文件夹 → 慢慢扫图标 | **侧滑把手随时呼出** + **拼音/首字母搜索直启**（输入 `zfb` 秒开支付宝） |
+| **呼出与查找** | 回桌面 → 翻页 → 进文件夹 → 慢慢扫图标 | **边缘悬浮窗点一下快速打开** + **拼音/首字母搜索直启**（输入 `zfb` 秒开支付宝） |
 | **删改成本** | 误分类想改一下得拖来拖去 | **长按右侧标签一键删/改/合并**，多标签应用自动保留其余分类 |
 | **体积与纯净度** | 动辄几十 MB，夹带推荐位、开屏广告与统计 SDK | **纯原生 Java 11 · 零第三方依赖**（纯代码约 **119KB**，含压缩 WebP 赞赏码约 **159KB**），无广告零追踪 |
 | **AI 与隐私** | 要么无 AI，要么强制上传数据到厂商云端 | **自带 Key / 本地 Ollama 免 Key**，Keystore **AES-256-GCM** 硬件加密，不进云备份 |
@@ -33,9 +37,9 @@
 ## 截图预览
 
 <p align="center">
-  <img src="docs/demo.gif" width="800" alt="SmartAppDrawer 交互演示：侧滑呼出把手、AI 流式自动分类、拼音首字母搜索直启" />
+  <img src="docs/demo.gif" width="800" alt="SmartAppDrawer 交互演示：边缘悬浮窗快速打开、AI 流式自动分类、拼音首字母搜索直启" />
   <br />
-  <sub>▲ 交互动画演示（8.4s 循环）：<b>① 侧滑边缘把手呼出</b> → <b>② AI 流式拆解「生活服务」大杂烩（支持一应用多标签）</b> → <b>③ 输入 <code>zfb</code> 秒启支付宝</b></sub>
+  <sub>▲ 交互动画演示（8.4s 循环）：<b>① 边缘悬浮窗点一下快速打开</b> → <b>② AI 流式拆解「生活服务」大杂烩（支持一应用多标签）</b> → <b>③ 输入 <code>zfb</code> 秒启支付宝</b></sub>
 </p>
 
 | 首页与细分分类 | 更多工具 | 设置 |
@@ -74,7 +78,7 @@
 - **极速与轻量**：纯 Android SDK（Java 11）零第三方依赖（纯代码约 **119KB**，含压缩 WebP 赞赏二维码约 **159KB**）；输入搜索词时默认跨「全部」应用检索（`已隐藏` 页除外），支持拼音全拼与首字母搜索回车直启。
 - **流式并发 AI & 分阶段诊断**：多批次时首批先行统一定名（避免「外卖 / 外卖配送」同义分裂），后续 **3 路并发**；内置 DNS / TCP / TLS / HTTP 四段连接诊断与高置信度 `已知:` 规则提示。
 - **Google 风格质感与预设挡位**：Google 四色立体渐变矢量图标、双层高光毛玻璃卡片、单行等高自动省略、矢量顶部栏与搜索胶囊、右侧标签字阶分层、Android 12+ 真实壁纸模糊、深浅色自适应；内置「视觉最佳（默认）/ 壁纸毛玻璃 / 极简纯净」预设挡位与一键恢复默认。
-- **人体工学边缘把手 & 小组件**：Quick Settings 磁贴、桌面分类小组件与默认右下舒适握持位（右缘 64%、透明度 35%、88×5dp、隐形热区保底 16dp）的侧滑把手，支持实时预览并自由调节颜色、透明度、长短与宽窄。
+- **人体工学边缘悬浮窗 & 小组件**：Quick Settings 磁贴、桌面分类小组件与默认右下舒适握持位（右缘 64%、透明度 35%、88×5dp、隐形热区保底 16dp）的边缘悬浮窗（点一下快速打开、方便快捷），支持实时预览并自由调节颜色、透明度、长短与宽窄。
 - **配置备份**：支持 JSON 导出 / 导入（自动排除 API Key）。
 
 ## 权限与隐私说明
@@ -85,13 +89,15 @@
 | `INTERNET` / `ACCESS_NETWORK_STATE` | 仅在点击「AI 分类」或「测试连接」时请求你配置的接口 | 按需 |
 | `REQUEST_DELETE_PACKAGES` | 长按菜单发起应用卸载 | 可选 |
 | `PACKAGE_USAGE_STATS` | 提升「常用 / 最近」排序准确度（需用户手动授权） | 可选 |
-| `SYSTEM_ALERT_WINDOW` | 启用屏幕边缘侧滑呼出把手（需用户手动授权） | 可选 |
+| `SYSTEM_ALERT_WINDOW` | 启用边缘悬浮窗，点一下快速打开（需用户手动授权） | 可选 |
 
 - **API Key 安全**：经 Android Keystore（AES-256-GCM）加密保存于独立文件 `appdrawer_secrets.xml`，已从系统云备份与导出 JSON 中排除。
 - **网络安全**：远程接口默认强制 HTTPS，仅 `localhost` / `127.0.0.1` 允许 HTTP。
 - **数据边界**：无广告、无弹窗、无统计 SDK、无自建后端；仅在你主动点击「AI 分类」时将待分类应用的名称、包名及本地高置信度规则提示发往你自行配置的接口。
 
 ## 下载与校验
+
+👉 **[点此下载最新版 APK（v2.1.4）](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.1.4)**
 
 - 支持系统：**Android 8.0+**（`minSdk 26`，`targetSdk 35`）
 - 当前版本：`v2.1.4`（`com.zhao.appdrawer`，约 **159KB**，可覆盖安装升级 `v2.0–v2.1.3`）
@@ -121,7 +127,7 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 - [x] 纯原生 Java 11 零依赖构建、Google 四色矢量图标与双层毛玻璃质感
 - [x] 「宁细勿粗」多标签分类、流式 3 路并发 AI 与 `已知:` 高置信度规则提示
 - [x] 搜索默认检索「全部」应用、外观预设挡位（「视觉最佳」默认）与一键恢复默认
-- [x] 边缘侧滑把手单手握持优化（实时预览 + 颜色/透明度/长度/宽窄可调）、桌面小组件、Quick Settings 磁贴与四段网络诊断
+- [x] 边缘悬浮窗单手握持优化（实时预览 + 颜色/透明度/长度/宽窄可调）、桌面小组件、Quick Settings 磁贴与四段网络诊断
 - [x] 赞赏码 WebP 轻量化压缩（包内约 33KB）、Android Keystore（AES-256-GCM）加密与 JSON 配置导入导出
 
 ### 计划中
@@ -138,7 +144,7 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 
 项目保持**完全免费、无广告、无强制弹窗**。你可以同时在 **GitHub 页面** 和 **应用内「更多工具 → 支持作者 / 关于」** 开启自愿支持入口：
 
-1. **GitHub 页面赞助按钮**：编辑 [.github/FUNDING.yml](.github/FUNDING.yml)，取消对应行注释并填入你的 GitHub 用户名 / Buy Me a Coffee / 爱发电链接，并在仓库 Settings → Features 中勾选 **Sponsorships**。
+1. **GitHub 页面赞助按钮**：仓库已开启 Sponsorships，点页面上方的 **Sponsor** 按钮即可。
 2. **应用内赞赏入口**：
    - 在 [res/values/strings.xml](res/values/strings.xml) 中填入 `github_repo_url`、`sponsor_github_url`、`sponsor_afdian_url`、`sponsor_coffee_url`（留空则自动隐藏对应按钮）。
    - 可选：将微信 / 支付宝赞赏码图片分别命名为 `qr_wechat.webp`（或 `.png`）和 `qr_alipay.webp`（或 `.jpg`）放入 `res/drawable/` 目录后重新运行 `./build.sh`，应用内会自动显示对应赞赏码按钮。
