@@ -1,10 +1,16 @@
 package com.zhao.appdrawer;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -17,9 +23,13 @@ import android.widget.FrameLayout;
 /**
  * Optional floating edge handle that lets users swipe inward or tap from any screen
  * to open the smart app drawer (requires explicit SYSTEM_ALERT_WINDOW permission).
- * Uses an invisible >=16dp grab zone around a customizable slim color pill.
+ * Uses a silent low-priority foreground notification to prevent background killing
+ * and an invisible >=16dp grab zone around a customizable slim color pill.
  */
 public class EdgeSidebarService extends Service {
+    private static final String CHANNEL_ID = "edge_handle_keepalive";
+    private static final int NOTIF_ID = 201;
+
     public static final String[] COLOR_LABELS = {
             "Google 蓝（默认）", "柔和灰白", "青碧", "珊瑚红", "曜石黑"
     };
@@ -48,6 +58,7 @@ public class EdgeSidebarService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        promoteToForeground();
         rebuildHandle();
         return START_STICKY;
     }
@@ -55,7 +66,45 @@ public class EdgeSidebarService extends Service {
     @Override
     public void onDestroy() {
         removeHandle();
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } catch (Throwable ignored) {}
         super.onDestroy();
+    }
+
+    private void promoteToForeground() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null && Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(
+                        CHANNEL_ID, "边缘侧滑把手保活", NotificationManager.IMPORTANCE_MIN);
+                ch.setShowBadge(false);
+                ch.setSound(null, null);
+                ch.enableVibration(false);
+                nm.createNotificationChannel(ch);
+            }
+            Intent openIntent = new Intent(this, MainActivity.class);
+            openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent pi = PendingIntent.getActivity(this, 0, openIntent, piFlags);
+
+            Notification.Builder nb = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(this, CHANNEL_ID)
+                    : new Notification.Builder(this);
+            nb.setSmallIcon(R.drawable.ic_tile_drawer)
+                    .setContentTitle("智能分类 · 边缘把手已就绪")
+                    .setContentText("侧滑屏幕边缘即可随时呼出应用抽屉")
+                    .setOngoing(true)
+                    .setContentIntent(pi);
+
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIF_ID, nb.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIF_ID, nb.build());
+            }
+        } catch (Throwable ignored) {
+            // Keep overlay running even if a specific ROM restricts FGS promotion
+        }
     }
 
     private void removeHandle() {
