@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.PixelFormat;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -18,10 +19,15 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
 /**
- * Google-inspired Material You / DayNight palette, multi-layer frosted glass drawables,
- * real wallpaper blur, ripples, and system-bar theming.
+ * Google-inspired Liquid Glass palette, Follow-System/Light/Dark theme modes,
+ * adjustable background opacity, multi-layer frosted glass drawables, and flicker-free wallpaper blur.
  */
 public final class ThemeUtils {
+    public static final int THEME_SYSTEM = 0;
+    public static final int THEME_LIGHT = 1;
+    public static final int THEME_DARK = 2;
+
+    public final int themeMode;
     public final boolean night;
     public final int colorBg;
     public final int colorSurface;
@@ -34,14 +40,25 @@ public final class ThemeUtils {
     public final int colorRipple;
 
     public ThemeUtils(Context ctx) {
-        int ui = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        this.night = (ui == Configuration.UI_MODE_NIGHT_YES);
-        this.colorBg = Color.parseColor(night ? "#0F131A" : "#F3F6FB");
-        this.colorSurface = Color.parseColor(night ? "#1C212B" : "#FFFFFF");
-        this.colorText = Color.parseColor(night ? "#E8EAED" : "#1F2937");
-        this.colorSub = Color.parseColor(night ? "#9AA0A6" : "#5F6368");
-        this.colorAccent = Color.parseColor("#1A73E8");
-        this.colorAccentLight = Color.parseColor("#4285F4");
+        this(ctx, THEME_SYSTEM);
+    }
+
+    public ThemeUtils(Context ctx, int themeMode) {
+        this.themeMode = themeMode;
+        if (themeMode == THEME_LIGHT) {
+            this.night = false;
+        } else if (themeMode == THEME_DARK) {
+            this.night = true;
+        } else {
+            int ui = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            this.night = (ui == Configuration.UI_MODE_NIGHT_YES);
+        }
+        this.colorBg = Color.parseColor(night ? "#0D121B" : "#F2F6FC");
+        this.colorSurface = Color.parseColor(night ? "#1A2230" : "#FFFFFF");
+        this.colorText = Color.parseColor(night ? "#EDF2F7" : "#1E293B");
+        this.colorSub = Color.parseColor(night ? "#9AA6B8" : "#5F6B7A");
+        this.colorAccent = Color.parseColor(night ? "#4C8BF5" : "#1A73E8");
+        this.colorAccentLight = Color.parseColor(night ? "#6EA8FE" : "#4285F4");
         this.colorStar = Color.parseColor("#F9AB00");
         this.colorDanger = Color.parseColor(night ? "#F28B82" : "#D93025");
         this.colorRipple = night ? 0x2EFFFFFF : 0x1E1A73E8;
@@ -52,33 +69,67 @@ public final class ThemeUtils {
                 TypedValue.COMPLEX_UNIT_DIP, dp, ctx.getResources().getDisplayMetrics()));
     }
 
-    public GradientDrawable ambientBackground() {
-        int[] colors = night
-                ? new int[]{Color.parseColor("#0B1120"), Color.parseColor("#121A2B"), Color.parseColor("#1B1528")}
-                : new int[]{Color.parseColor("#E6EFFC"), Color.parseColor("#F3F6FC"), Color.parseColor("#F9EAE8")};
-        return new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+    /**
+     * Multi-layer Liquid Glass ambient background with adjustable opacity (0..100%).
+     */
+    public Drawable ambientBackground(int bgAlphaPct) {
+        int a = Math.round(Math.max(0, Math.min(100, bgAlphaPct)) * 2.55f);
+        int[] baseColors = night
+                ? new int[]{
+                    Color.argb(a, 11, 18, 34),
+                    Color.argb(a, 17, 26, 46),
+                    Color.argb(a, 24, 21, 44)}
+                : new int[]{
+                    Color.argb(a, 228, 239, 255),
+                    Color.argb(a, 242, 246, 253),
+                    Color.argb(a, 251, 236, 234)};
+        GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TL_BR, baseColors);
+
+        // Luminous top-left blue/cyan liquid glow
+        int glow1Alpha = Math.round(a * (night ? 0.34f : 0.45f));
+        GradientDrawable glow1 = new GradientDrawable();
+        glow1.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow1.setGradientCenter(0.18f, 0.14f);
+        glow1.setGradientRadius(900f);
+        glow1.setColors(new int[]{
+                Color.argb(glow1Alpha, 66, 133, 244),
+                Color.TRANSPARENT
+        });
+
+        // Soft bottom-right warm/green liquid refraction
+        int glow2Alpha = Math.round(a * (night ? 0.24f : 0.30f));
+        GradientDrawable glow2 = new GradientDrawable();
+        glow2.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow2.setGradientCenter(0.86f, 0.82f);
+        glow2.setGradientRadius(820f);
+        glow2.setColors(new int[]{
+                Color.argb(glow2Alpha, 52, 168, 83),
+                Color.TRANSPARENT
+        });
+
+        return new LayerDrawable(new Drawable[]{base, glow1, glow2});
     }
 
     public Drawable cardDrawable(Context ctx, boolean glassOn, int frost, float radiusDp, boolean withRipple) {
         float r = dp(ctx, radiusDp);
         Drawable surface;
         if (glassOn) {
-            int alphaTop = Math.min(248, Math.max(58, (int) (78 + frost * 1.65f)));
-            int alphaBot = Math.min(238, Math.max(40, (int) (54 + frost * 1.55f)));
-            int base = night ? Color.parseColor("#1E2532") : Color.WHITE;
+            // Liquid Glass specular highlight + translucent body
+            int alphaTop = Math.min(248, Math.max(46, (int) (68 + frost * 1.72f)));
+            int alphaBot = Math.min(238, Math.max(32, (int) (46 + frost * 1.56f)));
+            int base = night ? Color.parseColor("#1D2636") : Color.WHITE;
             int cTop = Color.argb(alphaTop, Color.red(base), Color.green(base), Color.blue(base));
             int cBot = Color.argb(alphaBot, Color.red(base), Color.green(base), Color.blue(base));
 
-            GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{cTop, cBot});
+            GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{cTop, cBot});
             fill.setCornerRadius(r);
-            int innerStroke = night ? Color.argb(58, 255, 255, 255) : Color.argb(175, 255, 255, 255);
-            fill.setStroke(Math.max(1, dp(ctx, 0.9f)), innerStroke);
+            int innerStroke = night ? Color.argb(72, 255, 255, 255) : Color.argb(205, 255, 255, 255);
+            fill.setStroke(Math.max(1, dp(ctx, 1.0f)), innerStroke);
 
-            // Subtle crisp outer hairline rim gives glass cards depth without muddy shadow halos
             GradientDrawable outerRim = new GradientDrawable();
             outerRim.setColor(Color.TRANSPARENT);
             outerRim.setCornerRadius(r);
-            int rimColor = night ? Color.argb(46, 0, 0, 0) : Color.argb(20, 15, 23, 42);
+            int rimColor = night ? Color.argb(56, 0, 0, 0) : Color.argb(22, 15, 23, 42);
             outerRim.setStroke(Math.max(1, dp(ctx, 0.7f)), rimColor);
 
             surface = new LayerDrawable(new Drawable[]{fill, outerRim});
@@ -103,14 +154,14 @@ public final class ThemeUtils {
     public Drawable accentGradientPillDrawable(Context ctx, float radiusDp, boolean glassOn) {
         float r = dp(ctx, radiusDp);
         int top = glassOn
-                ? Color.argb(240, Color.red(colorAccentLight), Color.green(colorAccentLight), Color.blue(colorAccentLight))
+                ? Color.argb(242, Color.red(colorAccentLight), Color.green(colorAccentLight), Color.blue(colorAccentLight))
                 : colorAccentLight;
         int bot = glassOn
-                ? Color.argb(242, Color.red(colorAccent), Color.green(colorAccent), Color.blue(colorAccent))
+                ? Color.argb(244, Color.red(colorAccent), Color.green(colorAccent), Color.blue(colorAccent))
                 : colorAccent;
         GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{top, bot});
         shape.setCornerRadius(r);
-        shape.setStroke(Math.max(1, dp(ctx, 0.75f)), Color.argb(66, 255, 255, 255));
+        shape.setStroke(Math.max(1, dp(ctx, 0.8f)), Color.argb(82, 255, 255, 255));
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(Color.WHITE);
         mask.setCornerRadius(r);
@@ -124,10 +175,10 @@ public final class ThemeUtils {
             bg.setColor(colorAccent);
             bg.setStroke(Math.max(1, dp(ctx, 0.8f)), Color.argb(180, 255, 255, 255));
         } else if (starred) {
-            bg.setColor(night ? Color.argb(190, 32, 37, 48) : Color.argb(225, 255, 251, 235));
+            bg.setColor(night ? Color.argb(195, 32, 37, 48) : Color.argb(230, 255, 251, 235));
             bg.setStroke(Math.max(1, dp(ctx, 0.6f)), night ? Color.argb(70, 249, 171, 0) : Color.argb(60, 242, 153, 0));
         } else {
-            bg.setColor(night ? Color.argb(185, 32, 42, 58) : Color.argb(220, 232, 240, 254));
+            bg.setColor(night ? Color.argb(190, 32, 42, 58) : Color.argb(225, 232, 240, 254));
             bg.setStroke(Math.max(1, dp(ctx, 0.5f)), night ? Color.argb(60, 138, 180, 248) : Color.argb(45, 26, 115, 232));
         }
         return bg;
@@ -148,14 +199,15 @@ public final class ThemeUtils {
     }
 
     /**
-     * Applies edge-to-edge transparent bars, proper light/dark system icons,
-     * and optional real wallpaper background + Android 12+ cross-window blur.
+     * Applies edge-to-edge transparent bars, light/dark system icons, adjustable background opacity,
+     * and flicker-free wallpaper blur (uses setBackgroundBlurRadius ONLY, avoiding FLAG_BLUR_BEHIND
+     * which triggers dialog-blur compositor flicker during GridView scrolling on OEM ROMs).
      */
-    public void applyWindowStyle(Activity activity, View root, boolean glassOn, boolean wallpaperBg, int blurRadius) {
+    public void applyWindowStyle(Activity activity, View root, boolean glassOn, int bgAlphaPct,
+                                 boolean wallpaperBg, int blurRadius) {
         Window window = activity.getWindow();
         if (window == null) return;
 
-        // Edge-to-edge layout behind status & navigation bars
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false);
         } else {
@@ -181,44 +233,40 @@ public final class ThemeUtils {
             }
         }
 
-        // Real wallpaper transparency + Android 12+ Window blur behind
-        if (wallpaperBg) {
-            window.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
+        // Always clear FLAG_BLUR_BEHIND to avoid double-blur scroll flicker
+        window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+
+        boolean needsWallpaperLayer = wallpaperBg || bgAlphaPct < 100;
+        if (needsWallpaperLayer) {
+            window.setFormat(PixelFormat.TRANSLUCENT);
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
-            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int scrimAlpha = night ? 128 : 148;
+
             if (Build.VERSION.SDK_INT >= 31) {
-                window.setDimAmount(0f);
                 boolean blurSupported = false;
                 try {
                     blurSupported = activity.getWindowManager().isCrossWindowBlurEnabled();
                 } catch (Throwable ignored) {}
-                if (blurSupported && blurRadius > 0) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                    WindowManager.LayoutParams lp = window.getAttributes();
-                    lp.setBlurBehindRadius(blurRadius);
-                    window.setAttributes(lp);
-                    window.setBackgroundBlurRadius(blurRadius);
-                    scrimAlpha = night ? 115 : 138;
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                    window.setBackgroundBlurRadius(0);
-                    scrimAlpha = night ? 165 : 185;
-                }
+                int effBlur = (wallpaperBg && blurSupported && blurRadius > 0) ? blurRadius : 0;
+                window.setBackgroundBlurRadius(effBlur);
             }
-            int base = night ? Color.parseColor("#0F1520") : Color.parseColor("#F5F8FD");
-            root.setBackgroundColor(Color.argb(scrimAlpha, Color.red(base), Color.green(base), Color.blue(base)));
+
+            if (glassOn) {
+                root.setBackground(ambientBackground(bgAlphaPct));
+            } else {
+                int a = Math.round(Math.max(0, Math.min(100, bgAlphaPct)) * 2.55f);
+                root.setBackgroundColor(Color.argb(a, Color.red(colorBg), Color.green(colorBg), Color.blue(colorBg)));
+            }
         } else {
-            window.setFormat(android.graphics.PixelFormat.OPAQUE);
+            window.setFormat(PixelFormat.OPAQUE);
             window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
             if (Build.VERSION.SDK_INT >= 31) {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
                 window.setBackgroundBlurRadius(0);
             }
             window.setBackgroundDrawable(new ColorDrawable(colorBg));
             if (glassOn) {
-                root.setBackground(ambientBackground());
+                root.setBackground(ambientBackground(100));
             } else {
                 root.setBackgroundColor(colorBg);
             }
