@@ -198,6 +198,105 @@ public final class ThemeUtils {
         return new RippleDrawable(ColorStateList.valueOf(colorRipple), surface, mask);
     }
 
+    /**
+     * Authentic Smartisan OS ("锤子桌面") seamless grid tile drawable.
+     * Uses exact-pixel 1px hairline bevels (top/left specular highlight + right/bottom divider)
+     * with zero LayerDrawable density-scaling distortion and native ripple touch feedback.
+     */
+    public Drawable smartisanTileDrawable(Context ctx, boolean selected, int cardAlphaPct, boolean glassOn) {
+        final boolean isNight = this.night;
+        final int accent = this.colorAccentLight;
+        final int alphaPct = Math.max(0, Math.min(100, cardAlphaPct));
+        final float t = alphaPct / 100f;
+        final int hairlinePx = Math.max(1, Math.round(ctx.getResources().getDisplayMetrics().density * 0.55f));
+
+        final Drawable content = new Drawable() {
+            private final android.graphics.Paint paint = new android.graphics.Paint();
+
+            @Override
+            public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                if (b.isEmpty()) return;
+                float l = b.left, top = b.top, r = b.right, bot = b.bottom;
+
+                if (selected) {
+                    int fill = Color.argb(isNight ? 96 : 80,
+                            Color.red(accent), Color.green(accent), Color.blue(accent));
+                    paint.setShader(null);
+                    paint.setStyle(android.graphics.Paint.Style.FILL);
+                    paint.setColor(fill);
+                    c.drawRect(l, top, r, bot, paint);
+                } else if (alphaPct > 0) {
+                    int baseR = isNight ? 28 : 250;
+                    int baseG = isNight ? 36 : 252;
+                    int baseB = isNight ? 50 : 255;
+                    int aTop, aBot;
+                    if (alphaPct >= 100) {
+                        aTop = 255;
+                        aBot = 255;
+                    } else if (glassOn) {
+                        // Subtle top-to-bottom glass pane sheen (matches Smartisan frosted grid)
+                        aTop = Math.min(248, Math.round(t * 238f + 10f));
+                        aBot = Math.min(238, Math.round(t * 204f));
+                    } else {
+                        aTop = Math.round(t * 255f);
+                        aBot = aTop;
+                    }
+                    if (aTop != aBot) {
+                        paint.setShader(new android.graphics.LinearGradient(
+                                l, top, l, bot,
+                                Color.argb(aTop, baseR, baseG, baseB),
+                                Color.argb(aBot, baseR, baseG, baseB),
+                                android.graphics.Shader.TileMode.CLAMP));
+                    } else {
+                        paint.setShader(null);
+                        paint.setColor(Color.argb(aTop, baseR, baseG, baseB));
+                    }
+                    paint.setStyle(android.graphics.Paint.Style.FILL);
+                    c.drawRect(l, top, r, bot, paint);
+                    paint.setShader(null);
+                }
+
+                // Crisp Smartisan hairline dividers: bright top/left bevel, subtle dark right/bottom edge
+                int hiAlpha = selected ? 90 : (isNight ? Math.round(22 + t * 24) : Math.round(58 + t * 90));
+                int loAlpha = selected ? 80 : (isNight ? Math.round(68 + t * 42) : Math.round(22 + t * 22));
+                paint.setStyle(android.graphics.Paint.Style.FILL);
+
+                // Top specular highlight
+                paint.setColor(Color.argb(hiAlpha, 255, 255, 255));
+                c.drawRect(l, top, r, top + hairlinePx, paint);
+                // Left highlight
+                paint.setColor(Color.argb(Math.round(hiAlpha * 0.7f), 255, 255, 255));
+                c.drawRect(l, top, l + hairlinePx, bot, paint);
+                // Right hairline divider
+                paint.setColor(isNight ? Color.argb(loAlpha, 0, 0, 0) : Color.argb(loAlpha, 15, 23, 42));
+                c.drawRect(r - hairlinePx, top, r, bot, paint);
+                // Bottom hairline divider
+                paint.setColor(isNight ? Color.argb(loAlpha, 0, 0, 0) : Color.argb(loAlpha, 15, 23, 42));
+                c.drawRect(l, bot - hairlinePx, r, bot, paint);
+            }
+
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+
+        ColorDrawable mask = new ColorDrawable(Color.WHITE);
+        return new RippleDrawable(ColorStateList.valueOf(colorRipple), content, mask);
+    }
+
+    /**
+     * Outer hairline perimeter frame for the seamless Smartisan tile grid.
+     */
+    public Drawable smartisanGridOuterBorder(Context ctx, float radiusDp) {
+        GradientDrawable border = new GradientDrawable();
+        border.setColor(Color.TRANSPARENT);
+        border.setCornerRadius(dp(ctx, radiusDp));
+        int strokePx = Math.max(1, Math.round(ctx.getResources().getDisplayMetrics().density * 0.65f));
+        border.setStroke(strokePx, night ? Color.argb(54, 255, 255, 255) : Color.argb(36, 15, 23, 42));
+        return border;
+    }
+
     public Drawable glassCircleDrawable(Context ctx, boolean glassOn, int frost) {
         return cardDrawable(ctx, glassOn, Math.min(100, frost + 10), 999f, true);
     }
@@ -251,8 +350,11 @@ public final class ThemeUtils {
 
     /**
      * Applies edge-to-edge transparent bars, light/dark system icons, adjustable background opacity,
-     * and flicker-free wallpaper blur (uses setBackgroundBlurRadius ONLY, avoiding FLAG_BLUR_BEHIND
-     * which triggers dialog-blur compositor flicker during GridView scrolling on OEM ROMs).
+     * and ghost-free wallpaper blur.
+     *
+     * Key fix for OEM/ColorOS scroll ghosting: when FLAG_SHOW_WALLPAPER + setBackgroundBlurRadius
+     * is active, draw a SINGLE flat translucent background directly on Window (and null out root's
+     * multi-layer radial background) so DecorView always clears the dirty rect before each frame.
      */
     public void applyWindowStyle(Activity activity, View root, boolean glassOn, int bgAlphaPct,
                                  boolean wallpaperBg, int blurRadius) {
@@ -292,10 +394,9 @@ public final class ThemeUtils {
         if (needsWallpaperLayer) {
             window.setFormat(PixelFormat.TRANSLUCENT);
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 
+            boolean blurSupported = false;
             if (Build.VERSION.SDK_INT >= 31) {
-                boolean blurSupported = false;
                 try {
                     blurSupported = activity.getWindowManager().isCrossWindowBlurEnabled();
                 } catch (Throwable ignored) {}
@@ -303,11 +404,19 @@ public final class ThemeUtils {
                 window.setBackgroundBlurRadius(effBlur);
             }
 
-            if (glassOn) {
-                root.setBackground(ambientBackground(bgAlphaPct));
+            int a = Math.round(Math.max(0, Math.min(100, bgAlphaPct)) * 2.55f);
+            if (wallpaperBg) {
+                // Single translucent gradient/color directly on Window avoids ColorOS radial LayerDrawable scroll ghosting
+                int baseColor = night
+                        ? Color.argb(a, 14, 20, 34)
+                        : Color.argb(a, 232, 238, 246);
+                window.setBackgroundDrawable(new ColorDrawable(baseColor));
+                root.setBackground(null);
             } else {
-                int a = Math.round(Math.max(0, Math.min(100, bgAlphaPct)) * 2.55f);
-                root.setBackgroundColor(Color.argb(a, Color.red(colorBg), Color.green(colorBg), Color.blue(colorBg)));
+                window.setBackgroundDrawable(glassOn
+                        ? ambientBackground(bgAlphaPct)
+                        : new ColorDrawable(Color.argb(a, Color.red(colorBg), Color.green(colorBg), Color.blue(colorBg))));
+                root.setBackground(null);
             }
         } else {
             window.setFormat(PixelFormat.OPAQUE);
@@ -315,12 +424,12 @@ public final class ThemeUtils {
             if (Build.VERSION.SDK_INT >= 31) {
                 window.setBackgroundBlurRadius(0);
             }
-            window.setBackgroundDrawable(new ColorDrawable(colorBg));
             if (glassOn) {
-                root.setBackground(ambientBackground(100));
+                window.setBackgroundDrawable(ambientBackground(100));
             } else {
-                root.setBackgroundColor(colorBg);
+                window.setBackgroundDrawable(new ColorDrawable(colorBg));
             }
+            root.setBackground(null);
         }
     }
 
