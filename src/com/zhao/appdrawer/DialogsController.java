@@ -146,7 +146,7 @@ final class DialogsController {
         prLp.bottomMargin = th.dp(activity, 6);
         root.addView(presetRow, prLp);
 
-        TextView pBest = presetChip("液态玻璃(默认)");
+        TextView pBest = presetChip("锤子宫格");
         TextView pWall = presetChip("壁纸透视");
         TextView pFlat = presetChip("极简纯净");
         presetRow.addView(pBest, presetChipLp(th, true));
@@ -215,12 +215,42 @@ final class DialogsController {
         tabDisplaySpinner.setSelection(prefs.getTabDisplayMode());
         root.addView(tabDisplaySpinner);
 
-        TextView appCardAlphaLbl = subLabel("应用卡片不透明度 " + prefs.getAppCardAlpha() + "%（0%=无卡片平铺 · 68%=半透明 · 100%=纯白卡片）");
+        root.addView(subLabel("应用网格样式"));
+        Spinner appCardStyleSpinner = new Spinner(activity);
+        appCardStyleSpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"锤子宫格（默认，无缝细线透视）", "圆角微卡（10dp 独立小卡片）"}));
+        appCardStyleSpinner.setSelection(prefs.getAppCardStyle());
+        root.addView(appCardStyleSpinner);
+
+        TextView appCardAlphaLbl = subLabel("应用格子不透明度 " + prefs.getAppCardAlpha() + "%（0%=纯透细线 · 38%=锤子磨砂 · 100%=实心底色）");
         root.addView(appCardAlphaLbl);
         SeekBar appCardAlphaBar = new SeekBar(activity);
         appCardAlphaBar.setMax(100);
         appCardAlphaBar.setProgress(prefs.getAppCardAlpha());
         root.addView(appCardAlphaBar);
+
+        final List<IconPackHelper.IconPackInfo> installedPacks = IconPackHelper.scanInstalledIconPacks(activity);
+        final List<String> packPkgs = new ArrayList<>();
+        final List<String> packLabels = new ArrayList<>();
+        packPkgs.add("");
+        packLabels.add("系统默认（优先读取桌面图标）");
+        String curPack = prefs.getAppIconPack();
+        int curPackIdx = 0;
+        for (IconPackHelper.IconPackInfo info : installedPacks) {
+            packPkgs.add(info.packageName);
+            packLabels.add(info.label);
+            if (info.packageName.equals(curPack)) {
+                curPackIdx = packPkgs.size() - 1;
+            }
+        }
+        root.addView(subLabel("第三方图标包（" + (installedPacks.isEmpty() ? "未检测到已安装图标包" : "已检测到 " + installedPacks.size() + " 个") + "）"));
+        Spinner iconPackSpinner = new Spinner(activity);
+        iconPackSpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item, packLabels));
+        iconPackSpinner.setSelection(curPackIdx);
+        root.addView(iconPackSpinner);
+        TextView packHint = subLabel("支持 ADW / Nova / Lawnchair / SmartLauncher / OnePlus 等标准 .apk 图标包（含日历动态图标与未适配应用 iconback/iconmask 自动蒙版）。");
+        packHint.setTextSize(11f);
+        root.addView(packHint);
 
         Switch hideEmptySw = new Switch(activity);
         hideEmptySw.setText("隐藏空分类（推荐，搭配细分分类更清爽）");
@@ -254,6 +284,7 @@ final class DialogsController {
             boolean hn = hideNamesSw.isChecked();
             boolean htc = hideTabCountsSw.isChecked();
             int tdm = tabDisplaySpinner.getSelectedItemPosition();
+            int acs = appCardStyleSpinner.getSelectedItemPosition();
             int aca = appCardAlphaBar.getProgress();
             boolean he = hideEmptySw.isChecked();
             int colPos = colsSpinner.getSelectedItemPosition();
@@ -266,18 +297,19 @@ final class DialogsController {
                     && hn == PrefsStore.DEFAULT_HIDE_NAMES
                     && htc == PrefsStore.DEFAULT_HIDE_TAB_COUNTS
                     && tdm == PrefsStore.DEFAULT_TAB_DISPLAY_MODE
+                    && acs == PrefsStore.DEFAULT_APP_CARD_STYLE
                     && aca == PrefsStore.DEFAULT_APP_CARD_ALPHA
                     && he == PrefsStore.DEFAULT_HIDE_EMPTY_CATS
                     && colPos == 0;
-            boolean isWall = g && f == 54 && ba == 58 && w && b == 48 && !hn && !htc && he && colPos == 0;
-            boolean isFlat = !g && ba == 100 && !w && !hn && !htc && he && colPos == 0;
+            boolean isWall = g && f == 54 && ba == 58 && w && b == 48 && acs == 0 && aca == 28 && !hn && !htc && he && colPos == 0;
+            boolean isFlat = !g && ba == 100 && !w && acs == 0 && aca == 100 && !hn && !htc && he && colPos == 0;
 
             stylePresetChip(pBest, isBest, th);
             stylePresetChip(pWall, isWall, th);
             stylePresetChip(pFlat, isFlat, th);
-            if (isBest) presetStatusLbl.setText("当前挡位：液态玻璃 · 视觉最佳（默认推荐）");
+            if (isBest) presetStatusLbl.setText("当前挡位：锤子宫格 · 默认推荐");
             else if (isWall) presetStatusLbl.setText("当前挡位：壁纸透视毛玻璃");
-            else if (isFlat) presetStatusLbl.setText("当前挡位：极简纯净（零透明）");
+            else if (isFlat) presetStatusLbl.setText("当前挡位：极简纯净（实心瓷砖）");
             else presetStatusLbl.setText("当前挡位：自定义");
         };
 
@@ -295,7 +327,7 @@ final class DialogsController {
         });
         appCardAlphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                appCardAlphaLbl.setText("应用卡片不透明度 " + p + "%（0%=无卡片平铺 · 68%=半透明 · 100%=纯白卡片）");
+                appCardAlphaLbl.setText("应用格子不透明度 " + p + "%（0%=纯透细线 · 38%=锤子磨砂 · 100%=实心底色）");
                 refreshVisualPresetState.run();
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
@@ -333,11 +365,13 @@ final class DialogsController {
         };
         colsSpinner.setOnItemSelectedListener(visualSpinListener);
         tabDisplaySpinner.setOnItemSelectedListener(visualSpinListener);
+        appCardStyleSpinner.setOnItemSelectedListener(visualSpinListener);
 
         Runnable applyBestPreset = () -> {
             themeSpinner.setSelection(PrefsStore.DEFAULT_THEME_MODE);
             glassSw.setChecked(PrefsStore.DEFAULT_GLASS_ON);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
+            appCardStyleSpinner.setSelection(PrefsStore.DEFAULT_APP_CARD_STYLE);
             appCardAlphaBar.setProgress(PrefsStore.DEFAULT_APP_CARD_ALPHA);
             bgAlphaBar.setProgress(PrefsStore.DEFAULT_BG_ALPHA);
             wallpaperSw.setChecked(PrefsStore.DEFAULT_WALLPAPER_BG);
@@ -353,6 +387,8 @@ final class DialogsController {
         pWall.setOnClickListener(v -> {
             glassSw.setChecked(true);
             frostBar.setProgress(54);
+            appCardStyleSpinner.setSelection(0);
+            appCardAlphaBar.setProgress(28);
             bgAlphaBar.setProgress(58);
             wallpaperSw.setChecked(true);
             blurBar.setProgress(48);
@@ -365,6 +401,8 @@ final class DialogsController {
         pFlat.setOnClickListener(v -> {
             glassSw.setChecked(false);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
+            appCardStyleSpinner.setSelection(0);
+            appCardAlphaBar.setProgress(100);
             bgAlphaBar.setProgress(100);
             wallpaperSw.setChecked(false);
             blurBar.setProgress(0);
@@ -717,7 +755,16 @@ final class DialogsController {
                             themeSpinner.getSelectedItemPosition(),
                             cols,
                             hideEmptySw.isChecked());
-                    prefs.setAppCardAlpha(appCardAlphaBar.getProgress());
+                    int packSel = iconPackSpinner.getSelectedItemPosition();
+                    String newPack = (packSel >= 0 && packSel < packPkgs.size()) ? packPkgs.get(packSel) : "";
+                    boolean packChanged = !newPack.equals(prefs.getAppIconPack());
+                    prefs.setAppCardAndPack(
+                            appCardStyleSpinner.getSelectedItemPosition(),
+                            appCardAlphaBar.getProgress(),
+                            newPack);
+                    if (packChanged) {
+                        host.clearIconCache();
+                    }
                     prefs.saveAiConfig(
                             provSpinner.getSelectedItemPosition(),
                             baseEt.getText().toString(),
