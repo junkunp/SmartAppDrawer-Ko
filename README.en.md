@@ -9,7 +9,7 @@
   <a href="https://github.com/feiflyfly/SmartAppDrawer/stargazers"><img src="https://img.shields.io/github/stars/feiflyfly/SmartAppDrawer?style=flat-square&logo=github&color=FBBC04" alt="GitHub Stars" /></a>
   <a href="https://github.com/feiflyfly/SmartAppDrawer/releases"><img src="https://img.shields.io/github/v/release/feiflyfly/SmartAppDrawer?style=flat-square&color=1A73E8&label=release" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-34A853?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
-  <img src="https://img.shields.io/badge/APK-~197KB-4285F4?style=flat-square" alt="APK ~197KB" />
+  <img src="https://img.shields.io/badge/APK-~201KB-4285F4?style=flat-square" alt="APK ~201KB" />
   <a href="LICENSE"><img src="https://img.shields.io/github/license/feiflyfly/SmartAppDrawer?style=flat-square&color=EA4335" alt="MIT License" /></a>
 </p>
 
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.2.3"><strong>⬇️ Download APK v2.2.3 (197KB, free &amp; open source)</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.3.0"><strong>⬇️ Download APK v2.3.0 (201KB, free &amp; open source)</strong></a>
 </p>
 
 ---
@@ -33,7 +33,7 @@
 | **Cross-purpose apps** | One app, one folder — endless dithering | **One app, many labels**: e.g. `Taobao Flash → Food Delivery + Shopping & Payment`, marked with a `••` badge |
 | **Summon & find** | Back to home → swipe pages → open folder → scan icons | **Edge floating window: one tap to open** + **pinyin / initials search** (type `zfb`, launch Alipay instantly) |
 | **Fixing mistakes** | Drag things around | **Long-press a category label** to delete / rename / merge in one tap |
-| **Size & purity** | Tens of MB, recommendation slots, splash ads, analytics SDKs | **Pure native Java 11 · zero third-party dependencies** (~119KB code, ~197KB total), no ads, zero tracking |
+| **Size & purity** | Tens of MB, recommendation slots, splash ads, analytics SDKs | **Pure native Java 11 · zero third-party dependencies** (~119KB code, ~201KB total), no ads, zero tracking |
 | **AI & privacy** | No AI, or forced upload to a vendor cloud | **Bring your own key / local Ollama with no key**, Keystore **AES-256-GCM** hardware encryption, excluded from cloud backup |
 
 ## Screenshots
@@ -67,7 +67,7 @@
 - **Fine-grained philosophy**: built-in rules for food delivery, dining, groceries, logistics, government & social security, bills, fitness, jobs, housing, tech communities, browsers and more; AI is encouraged to create precise new categories instead of forcing everything into "Life Services / Tools".
 - **One app, many categories**: e.g. `Meituan → Food Delivery · Dining`, `Chrome → Google · Browser`, with a `••` capsule badge for cross-category apps.
 - **Cheap to fix**: long-press a category label to delete / rename / merge / AI-refine it; long-press an app to remove it from a category; multi-select batch management, AI preview with checkboxes, one-tap undo.
-- **Fast & tiny**: pure Android SDK (Java 11), zero third-party dependencies (~119KB code, ~197KB with compressed WebP sponsor codes); search runs across **all** apps by default, with full-pinyin and initials search, Enter to launch.
+- **Fast & tiny**: pure Android SDK (Java 11), zero third-party dependencies (~119KB code, ~201KB with compressed WebP sponsor codes); search runs across **all** apps by default, with full-pinyin and initials search, Enter to launch.
 - **Streaming concurrent AI & diagnostics**: first batch fixes category naming (no "Food Delivery / Food Delivery Service" splits), then **3-way concurrency**; built-in DNS / TCP / TLS / HTTP diagnostics and high-confidence `known:` rule hints.
 - **Google-style visuals & presets**: four-color gradient vector icons, double-highlight frosted-glass cards, Android 12+ real wallpaper blur, light/dark adaptive; built-in "Best Visual (default) / Wallpaper Frosted / Minimal Pure" presets with one-tap restore.
 - **Ergonomic edge floating window & widgets**: Quick Settings tile, home-screen category widgets, and an edge floating window at a comfortable right-thumb position (64% down the right edge, 35% opacity, 88×5dp, 16dp minimum touch zone) — one tap to open, fast and handy, with live preview and adjustable color, opacity, length and width.
@@ -89,10 +89,10 @@
 
 ## Download & verification
 
-👉 **[Download the latest APK (v2.2.3)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.2.3)**
+👉 **[Download the latest APK (v2.3.0)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.3.0)**
 
 - System: **Android 8.0+** (`minSdk 26`, `targetSdk 35`)
-- Current version: `v2.2.3` (`com.zhao.appdrawer`, ~**197KB**, in-place upgrade from `v2.0–v2.1.6`, settings kept)
+- Current version: `v2.3.0` (`com.zhao.appdrawer`, ~**201KB**, in-place upgrade from `v2.0–v2.1.6`, settings kept)
 - Official release signing certificate SHA-256:
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
@@ -111,7 +111,7 @@ export APP_KS_ALIAS="appdrawer"   # optional, default appdrawer
 
 ## Roadmap
 
-### Done (v2.2.3)
+### Done (v2.3.0)
 - [x] Pure native Java 11, zero dependencies; Google four-color vector icons, double frosted glass
 - [x] Fine-grained multi-label categories, streaming 3-way concurrent AI, `known:` rule hints
 - [x] Search across all apps by default; visual presets with one-tap restore
