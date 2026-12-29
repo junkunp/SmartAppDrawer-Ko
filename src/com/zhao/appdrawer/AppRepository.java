@@ -3,12 +3,20 @@ package com.zhao.appdrawer;
 import android.app.usage.UsageStats;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.LauncherActivityInfo;
+import android.content.pm.LauncherApps;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.os.Process;
 import android.util.LruCache;
 
 import java.io.ByteArrayOutputStream;
@@ -27,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Thread-safe app scanner & downscaled icon cache (LruCache + ConcurrentHashMap).
  * Loads rules from assets/default_rules.json, computes Pinyin, resolves multi-tags,
- * and integrates optional UsageStatsManager metrics.
+ * and integrates optional UsageStatsManager metrics + third-party/launcher icon loading.
  */
 public class AppRepository {
     private static final int ICON_PX = 144; // crisp on xxxhdpi yet compact in RAM
@@ -35,12 +43,14 @@ public class AppRepository {
     private final Context ctx;
     private final RuleEngine ruleEngine;
     private final PrefsStore prefs;
+    private final IconPackHelper iconPackHelper;
     private final LruCache<String, Bitmap> iconLru;
     private final ConcurrentHashMap<String, Boolean> missingIcons = new ConcurrentHashMap<>();
 
     public AppRepository(Context ctx, PrefsStore prefs) {
         this.ctx = ctx.getApplicationContext();
         this.prefs = prefs;
+        this.iconPackHelper = new IconPackHelper(this.ctx);
         this.ruleEngine = RuleEngine.fromJson(readAsset("default_rules.json"));
         int maxKb = (int) (Runtime.getRuntime().maxMemory() / 1024L);
         int cacheKb = Math.min(16 * 1024, Math.max(4 * 1024, maxKb / 10));
@@ -145,13 +155,52 @@ public class AppRepository {
         }
     }
 
+    /**
+     * Pure memory lookup for UI-thread getView() — zero Binder IPC or Bitmap allocation.
+     */
+    public Bitmap getCachedIconBitmap(String pkg) {
+        return pkg == null ? null : iconLru.get(pkg);
+    }
+
     public Bitmap getIconBitmap(String pkg) {
+        return getIconBitmap(pkg, null);
+    }
+
+    public Bitmap getIconBitmap(String pkg, String activityName) {
         if (pkg == null) return null;
         Bitmap cached = iconLru.get(pkg);
         if (cached != null) return cached;
         if (missingIcons.containsKey(pkg)) return null;
         try {
-            Drawable d = ctx.getPackageManager().getApplicationIcon(pkg);
+            Drawable d = null;
+            try {
+                LauncherApps la = (LauncherApps) ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+                if (la != null) {
+                    List<LauncherActivityInfo> acts = la.getActivityList(pkg, Process.myUserHandle());
+                    if (acts != null && !acts.isEmpty()) {
+                        LauncherActivityInfo chosen = acts.get(0);
+                        if (activityName != null && !activityName.isEmpty()) {
+                            for (LauncherActivityInfo info : acts) {
+                                if (info.getComponentName() != null
+                                        && activityName.equals(info.getComponentName().getClassName())) {
+                                    chosen = info;
+                                    break;
+                                }
+                            }
+                        }
+                        d = chosen.getIcon(0);
+                    }
+                }
+            } catch (Throwable ignored) {}
+            PackageManager pm = ctx.getPackageManager();
+            if (d == null && activityName != null && !activityName.isEmpty()) {
+                try {
+                    d = pm.getActivityIcon(new android.content.ComponentName(pkg, activityName));
+                } catch (Throwable ignored) {}
+            }
+            if (d == null) {
+                d = pm.getApplicationIcon(pkg);
+            }
             Bitmap bmp = drawableToBitmap(d, ICON_PX);
             if (bmp != null) {
                 iconLru.put(pkg, bmp);
@@ -168,6 +217,41 @@ public class AppRepository {
             iconLru.remove(pkg);
             missingIcons.remove(pkg);
         }
+    }
+
+    public void clearIconCache() {
+        iconLru.evictAll();
+        missingIcons.clear();
+    }
+
+    public static Bitmap applyIconShape(Bitmap src, int shape) {
+        if (src == null || shape <= 0) return src;
+        int w = src.getWidth();
+        int h = src.getHeight();
+        int size = Math.min(w, h);
+        if (size <= 0) return src;
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        RectF rect = new RectF(0, 0, size, size);
+        if (shape == 2) {
+            c.drawCircle(size / 2f, size / 2f, size / 2f, p);
+        } else if (shape == 3) {
+            // Squircle / superellipse approximation
+            float r = size * 0.34f;
+            Path path = new Path();
+            path.addRoundRect(rect, r, r, Path.Direction.CW);
+            c.drawPath(path, p);
+        } else {
+            // Standard desktop rounded rectangle (~22% corner radius)
+            float r = size * 0.22f;
+            c.drawRoundRect(rect, r, r, p);
+        }
+        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+        int sx = (w - size) / 2;
+        int sy = (h - size) / 2;
+        c.drawBitmap(src, new android.graphics.Rect(sx, sy, sx + size, sy + size), rect, p);
+        return out;
     }
 
     public static Bitmap drawableToBitmap(Drawable d, int maxPx) {
