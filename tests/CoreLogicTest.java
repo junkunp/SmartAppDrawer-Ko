@@ -304,6 +304,38 @@ public class CoreLogicTest {
                         && hintPrompt.contains("抖音商城"),
                 hintPrompt);
 
+        System.out.println("=== v2.2.0 Expanded Offline Rules ===");
+        check("夸克网盘 -> 网盘存储 (not 浏览器)",
+                "网盘存储".equals(engine.categorizePrimary("夸克网盘", "com.quark.drive")),
+                engine.categorizePrimary("夸克网盘", "com.quark.drive"));
+        check("Clash Meta -> 网络代理",
+                "网络代理".equals(engine.categorizePrimary("Clash Meta", "com.github.metacubex.clash")),
+                engine.categorizePrimary("Clash Meta", "com.github.metacubex.clash"));
+        check("Bitwarden -> 密码安全",
+                "密码安全".equals(engine.categorizePrimary("Bitwarden", "com.x8bit.bitwarden")),
+                engine.categorizePrimary("Bitwarden", "com.x8bit.bitwarden"));
+        check("Fennec -> 浏览器",
+                "浏览器".equals(engine.categorizePrimary("Fennec", "org.mozilla.fennec_fdroid")),
+                engine.categorizePrimary("Fennec", "org.mozilla.fennec_fdroid"));
+        check("Noutube -> 视频音乐",
+                "视频音乐".equals(engine.categorizePrimary("Noutube", "com.noutube.app")),
+                engine.categorizePrimary("Noutube", "com.noutube.app"));
+        check("Librera -> 办公学习",
+                "办公学习".equals(engine.categorizePrimary("Librera", "com.foobnix.pro.pdf.reader")),
+                engine.categorizePrimary("Librera", "com.foobnix.pro.pdf.reader"));
+        check("Gopeed -> 工具",
+                "工具".equals(engine.categorizePrimary("Gopeed", "com.gopeed.app")),
+                engine.categorizePrimary("Gopeed", "com.gopeed.app"));
+        check("金铲铲之战 -> 游戏",
+                "游戏".equals(engine.categorizePrimary("金铲铲之战", "com.tencent.jkchess")),
+                engine.categorizePrimary("金铲铲之战", "com.tencent.jkchess"));
+        List<String> luckinTags = engine.categorizeTags("瑞幸咖啡", "com.lucky.luckyclient", null);
+        check("瑞幸咖啡 -> [餐饮美食, 外卖]",
+                luckinTags.equals(Arrays.asList("餐饮美食", "外卖")), luckinTags.toString());
+        List<String> feishuTags = engine.categorizeTags("飞书", "com.ss.android.lark", null);
+        check("飞书 -> [办公学习, 社交聊天]",
+                feishuTags.equals(Arrays.asList("办公学习", "社交聊天")), feishuTags.toString());
+
         System.out.println("\nTOTAL: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
