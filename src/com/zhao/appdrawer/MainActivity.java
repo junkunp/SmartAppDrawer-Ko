@@ -13,6 +13,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -77,6 +78,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class MainActivity extends Activity implements DialogsController.Host {
     private static final int REQ_EXPORT_JSON = 2001;
     private static final int REQ_IMPORT_JSON = 2002;
+    private static final int REQ_PICK_CAT_ICON = 2003;
     private static final int AI_BATCH_SIZE = 30;
     private static final int AI_CONCURRENCY = 3;
     private static final int AI_MODE_ONLY_OTHER = 0;
@@ -101,6 +103,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private String queryLower = "";
     private boolean multiSelectMode;
     private boolean initialLoadDone;
+    private String pendingIconCatName;
 
     // UI references for in-place styling without destroying scroll/focus state
     private LinearLayout root;
@@ -117,6 +120,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private LinearLayout multiBar;
     private TextView multiCountView;
     private GridView grid;
+    private ScrollView railScroll;
     private LinearLayout chipRow;
     private AppAdapter adapter;
     private int lastGridWidthPx;
@@ -140,7 +144,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         repo = new AppRepository(this, prefs);
         aiClient = new AiClient();
         dialogs = new DialogsController(this, this);
-        iconExecutor = Executors.newFixedThreadPool(2);
+        iconExecutor = Executors.newFixedThreadPool(3);
 
         buildUi();
         applyThemeAndStylesInPlace();
@@ -226,6 +230,23 @@ public class MainActivity extends Activity implements DialogsController.Host {
             } catch (Exception e) {
                 toast("导入失败：" + e.getMessage());
             }
+        } else if (requestCode == REQ_PICK_CAT_ICON) {
+            final String targetCat = pendingIconCatName;
+            pendingIconCatName = null;
+            if (targetCat == null || targetCat.isEmpty()) return;
+            new Thread(() -> {
+                String spec = CategoryIcons.saveCustomImageFromUri(this, uri);
+                runOnUiThread(() -> {
+                    if (!isAlive()) return;
+                    if (spec != null) {
+                        prefs.setCategoryIconSpec(targetCat, spec);
+                        buildChips();
+                        toast("已更新「" + targetCat + "」图标");
+                    } else {
+                        toast("图片读取失败，请换一张重试");
+                    }
+                });
+            }, "save-cat-icon").start();
         }
     }
 
@@ -527,7 +548,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         });
         body.addView(grid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
-        ScrollView railScroll = new ScrollView(this);
+        railScroll = new ScrollView(this);
         railScroll.setVerticalScrollBarEnabled(false);
         railScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         railScroll.setClipToPadding(false);
@@ -576,6 +597,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         multiCountView.setTextColor(theme.colorText);
 
         updateSortChip();
+        if (adapter != null) adapter.invalidateDrawables();
         if (lastGridWidthPx > 0) updateGridColumns(lastGridWidthPx);
         buildChips();
         refreshList();
@@ -646,52 +668,121 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
         if (!tabs.contains(currentTab)) currentTab = RuleEngine.TAB_ALL;
 
+        int displayMode = prefs.getTabDisplayMode();
+        if (railScroll != null && railScroll.getLayoutParams() != null) {
+            int targetW = displayMode == 2 ? dp(56) : (displayMode == 1 ? dp(82) : dp(78));
+            if (railScroll.getLayoutParams().width != targetW) {
+                railScroll.getLayoutParams().width = targetW;
+                railScroll.requestLayout();
+            }
+        }
+
         for (String tab : tabs) {
             int count = countForTab(tab);
             boolean active = tab.equals(currentTab);
-            TextView chip = new TextView(this);
-            if (hideCounts) {
-                chip.setText(tab);
+            View chipView;
+
+            if (displayMode == 0) {
+                TextView chip = new TextView(this);
+                if (hideCounts) {
+                    chip.setText(tab);
+                } else {
+                    String full = tab + "\n" + count;
+                    SpannableString ss = new SpannableString(full);
+                    int numStart = tab.length() + 1;
+                    ss.setSpan(new AbsoluteSizeSpan(10, true), numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ss.setSpan(new ForegroundColorSpan(active ? Color.argb(215, 255, 255, 255) : theme.colorSub),
+                            numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    chip.setText(ss);
+                }
+                chip.setTextSize(12);
+                chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                chip.setLineSpacing(dp(1), 1.05f);
+                chip.setGravity(Gravity.CENTER);
+                chip.setMaxLines(3);
+                chip.setEllipsize(TextUtils.TruncateAt.END);
+                chip.setPadding(dp(4), dp(8), dp(4), dp(8));
+                chip.setTextColor(active ? Color.WHITE : theme.colorText);
+                chipView = chip;
             } else {
-                String full = tab + "\n" + count;
-                SpannableString ss = new SpannableString(full);
-                int numStart = tab.length() + 1;
-                ss.setSpan(new AbsoluteSizeSpan(10, true), numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                ss.setSpan(new ForegroundColorSpan(active ? Color.argb(215, 255, 255, 255) : theme.colorSub),
-                        numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                chip.setText(ss);
+                LinearLayout box = new LinearLayout(this);
+                box.setOrientation(LinearLayout.VERTICAL);
+                box.setGravity(Gravity.CENTER);
+                box.setPadding(dp(4), dp(displayMode == 2 ? 10 : 7), dp(4), dp(displayMode == 2 ? 10 : 7));
+
+                String iconSpec = prefs.getCategoryIconSpec(tab);
+                int iconSize = dp(displayMode == 2 ? 23 : 19);
+                ImageView iv = new ImageView(this);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iv.setImageDrawable(CategoryIcons.loadDrawable(this, iconSpec, tab,
+                        active ? Color.WHITE : theme.colorText));
+                box.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
+
+                if (displayMode == 1) {
+                    TextView lbl = new TextView(this);
+                    if (hideCounts) {
+                        lbl.setText(tab);
+                    } else {
+                        String full = tab + " " + count;
+                        SpannableString ss = new SpannableString(full);
+                        int numStart = tab.length() + 1;
+                        ss.setSpan(new AbsoluteSizeSpan(9, true), numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        ss.setSpan(new ForegroundColorSpan(active ? Color.argb(215, 255, 255, 255) : theme.colorSub),
+                                numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        lbl.setText(ss);
+                    }
+                    lbl.setTextSize(10.5f);
+                    lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                    lbl.setGravity(Gravity.CENTER);
+                    lbl.setMaxLines(2);
+                    lbl.setEllipsize(TextUtils.TruncateAt.END);
+                    lbl.setTextColor(active ? Color.WHITE : theme.colorText);
+                    LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lLp.topMargin = dp(3);
+                    box.addView(lbl, lLp);
+                } else if (!hideCounts) {
+                    TextView num = new TextView(this);
+                    num.setText(String.valueOf(count));
+                    num.setTextSize(9.5f);
+                    num.setGravity(Gravity.CENTER);
+                    num.setTextColor(active ? Color.argb(225, 255, 255, 255) : theme.colorSub);
+                    LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    nLp.topMargin = dp(2);
+                    box.addView(num, nLp);
+                }
+                chipView = box;
             }
-            chip.setTextSize(12);
-            chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            chip.setLineSpacing(dp(1), 1.05f);
-            chip.setGravity(Gravity.CENTER);
-            chip.setMaxLines(3);
-            chip.setEllipsize(TextUtils.TruncateAt.END);
-            chip.setPadding(dp(4), dp(8), dp(4), dp(8));
-            chip.setTextColor(active ? Color.WHITE : theme.colorText);
-            chip.setContentDescription(tab + "，" + count + "个应用");
+
+            chipView.setContentDescription(tab + "，" + count + "个应用");
+            if (Build.VERSION.SDK_INT >= 26) {
+                chipView.setTooltipText(tab);
+            }
             if (active) {
-                chip.setElevation(dp(2));
-                chip.setBackground(theme.accentGradientPillDrawable(this, 16f, prefs.isGlassOn()));
+                chipView.setElevation(dp(2));
+                chipView.setBackground(theme.accentGradientPillDrawable(this, 16f, prefs.isGlassOn()));
             } else {
-                chip.setElevation(0);
-                chip.setBackground(theme.cardDrawable(this, prefs.isGlassOn(), prefs.getFrost(), 16f, true));
+                chipView.setElevation(0);
+                chipView.setBackground(theme.cardDrawable(this, prefs.isGlassOn(), prefs.getFrost(), 16f, true));
             }
-            chip.setOnClickListener(v -> {
+            chipView.setOnClickListener(v -> {
                 currentTab = tab;
                 buildChips();
                 refreshList();
             });
-            if (!isVirtualTab(tab)) {
-                chip.setOnLongClickListener(v -> {
+            chipView.setOnLongClickListener(v -> {
+                if (isVirtualTab(tab)) {
+                    dialogs.showCategoryIconPicker(tab);
+                } else {
                     dialogs.showSingleCategoryActionsByName(tab);
-                    return true;
-                });
-            }
+                }
+                return true;
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = dp(7);
-            chipRow.addView(chip, lp);
+            chipRow.addView(chipView, lp);
         }
     }
 
@@ -1253,6 +1344,11 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @Override public boolean isAlive() { return !isFinishing() && !isDestroyed(); }
 
     @Override
+    public void clearIconCache() {
+        repo.clearIconCache();
+    }
+
+    @Override
     public void onAppearanceChanged() {
         applyThemeAndStylesInPlace();
         CategoryWidgetProvider.refreshAll(this);
@@ -1312,11 +1408,81 @@ public class MainActivity extends Activity implements DialogsController.Host {
         toast("已用本地规则重分：" + matched + "/" + allApps.size() + " 个应用已归类");
     }
 
+    @Override
+    public void requestPickCategoryIcon(String catName) {
+        pendingIconCatName = catName;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        try {
+            startActivityForResult(intent, REQ_PICK_CAT_ICON);
+        } catch (Throwable e) {
+            pendingIconCatName = null;
+            toast("无法打开系统相册");
+        }
+    }
+
     private int dp(float v) { return theme.dp(this, v); }
     private void toast(String msg) { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); }
 
-    // ---- Adapter with ViewHolder & async LRU icon loading ----
+    // ---- Adapter with ViewHolder, cached Drawable states & pure-async LRU icon loading ----
     private final class AppAdapter extends BaseAdapter {
+        private int themeGen = 1;
+        private Drawable.ConstantState cardNormalState;
+        private Drawable.ConstantState cardSelectedState;
+        private Drawable.ConstantState badgeMultiState;
+        private Drawable.ConstantState badgeStarState;
+        private Drawable.ConstantState badgeSelState;
+
+        void invalidateDrawables() {
+            themeGen++;
+            cardNormalState = null;
+            cardSelectedState = null;
+            badgeMultiState = null;
+            badgeStarState = null;
+            badgeSelState = null;
+        }
+
+        private Drawable obtainCardBg(boolean selected) {
+            int cardAlpha = prefs.getAppCardAlpha();
+            if (selected) {
+                if (cardSelectedState == null) {
+                    cardSelectedState = theme.pillDrawable(MainActivity.this,
+                            Color.argb(135, Color.red(theme.colorAccentLight),
+                                    Color.green(theme.colorAccentLight), Color.blue(theme.colorAccentLight)),
+                            10).getConstantState();
+                }
+                if (cardSelectedState != null) return cardSelectedState.newDrawable(getResources());
+            } else {
+                if (cardNormalState == null) {
+                    cardNormalState = theme.appCardDrawable(MainActivity.this,
+                            prefs.isGlassOn(), cardAlpha, 10f).getConstantState();
+                }
+                if (cardNormalState != null) return cardNormalState.newDrawable(getResources());
+            }
+            return theme.appCardDrawable(MainActivity.this, prefs.isGlassOn(), cardAlpha, 10f);
+        }
+
+        private Drawable obtainBadgeBg(int mode) {
+            if (mode == 3) {
+                if (badgeSelState == null) {
+                    badgeSelState = theme.miniBadgeDrawable(MainActivity.this, true, false).getConstantState();
+                }
+                if (badgeSelState != null) return badgeSelState.newDrawable(getResources());
+            } else if (mode == 2) {
+                if (badgeStarState == null) {
+                    badgeStarState = theme.miniBadgeDrawable(MainActivity.this, false, true).getConstantState();
+                }
+                if (badgeStarState != null) return badgeStarState.newDrawable(getResources());
+            } else {
+                if (badgeMultiState == null) {
+                    badgeMultiState = theme.miniBadgeDrawable(MainActivity.this, false, false).getConstantState();
+                }
+                if (badgeMultiState != null) return badgeMultiState.newDrawable(getResources());
+            }
+            return theme.miniBadgeDrawable(MainActivity.this, mode == 3, mode == 2);
+        }
+
         private final class Holder {
             LinearLayout card;
             FrameLayout iconFrame;
@@ -1324,6 +1490,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
             TextView label;
             TextView badge;
             String boundPkg;
+            int boundThemeGen = -1;
+            boolean boundSelected;
+            int boundBadgeMode = -1;
         }
 
         @Override public int getCount() { return shown.size(); }
@@ -1390,11 +1559,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
             AppItem item = shown.get(position);
             boolean selected = multiSelectMode && selectedPkgs.contains(item.pkg);
 
-            if (selected) {
-                h.card.setBackground(theme.pillDrawable(MainActivity.this,
-                        Color.argb(135, Color.red(theme.colorAccentLight), Color.green(theme.colorAccentLight), Color.blue(theme.colorAccentLight)), 18));
-            } else {
-                h.card.setBackground(theme.cardDrawable(MainActivity.this, prefs.isGlassOn(), prefs.getFrost(), 18f, true));
+            if (h.boundThemeGen != themeGen || h.boundSelected != selected) {
+                h.card.setBackground(obtainCardBg(selected));
+                h.boundSelected = selected;
             }
 
             int iconSize = dp(prefs.isHideNames() ? 58 : 48);
@@ -1411,31 +1578,46 @@ public class MainActivity extends Activity implements DialogsController.Host {
             }
 
             h.label.setText(item.label);
-            h.label.setTextColor(theme.colorText);
-            h.label.setVisibility(prefs.isHideNames() ? View.GONE : View.VISIBLE);
+            if (h.boundThemeGen != themeGen) {
+                h.label.setTextColor(theme.colorText);
+                if (prefs.getAppCardAlpha() < 25 && (prefs.isWallpaperBg() || prefs.getBgAlpha() < 85)) {
+                    h.label.setShadowLayer(2.5f, 0f, 1f, theme.night ? 0x99000000 : 0x55FFFFFF);
+                } else {
+                    h.label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
+                }
+            }
+            int labelVis = prefs.isHideNames() ? View.GONE : View.VISIBLE;
+            if (h.label.getVisibility() != labelVis) {
+                h.label.setVisibility(labelVis);
+            }
             h.icon.setContentDescription(item.label + "，" + item.formattedTags());
 
-            String badgeText = selected ? "✓"
-                    : (item.pinned ? "★" : (item.tags.size() > 1 ? "••" : ""));
-            if (badgeText.isEmpty()) {
-                h.badge.setVisibility(View.GONE);
+            int badgeMode = selected ? 3 : (item.pinned ? 2 : (item.tags.size() > 1 ? 1 : 0));
+            if (badgeMode == 0) {
+                if (h.badge.getVisibility() != View.GONE) h.badge.setVisibility(View.GONE);
             } else {
-                h.badge.setVisibility(View.VISIBLE);
-                h.badge.setText(badgeText);
-                h.badge.setBackground(theme.miniBadgeDrawable(MainActivity.this, selected, !selected && item.pinned));
-                h.badge.setTextColor(selected ? Color.WHITE : (item.pinned ? theme.colorStar : theme.colorAccent));
+                if (h.badge.getVisibility() != View.VISIBLE) h.badge.setVisibility(View.VISIBLE);
+                if (h.boundBadgeMode != badgeMode || h.boundThemeGen != themeGen) {
+                    h.badge.setText(badgeMode == 3 ? "✓" : (badgeMode == 2 ? "★" : "••"));
+                    h.badge.setBackground(obtainBadgeBg(badgeMode));
+                    h.badge.setTextColor(badgeMode == 3 ? Color.WHITE
+                            : (badgeMode == 2 ? theme.colorStar : theme.colorAccent));
+                }
             }
+            h.boundBadgeMode = badgeMode;
+            h.boundThemeGen = themeGen;
 
-            // Load downscaled icon asynchronously with recycled-view tag guard
+            // Pure memory check on UI thread; offload Binder IPC + Bitmap decode to background pool
             h.boundPkg = item.pkg;
-            Bitmap cached = repo.getIconBitmap(item.pkg);
+            Bitmap cached = repo.getCachedIconBitmap(item.pkg);
             if (cached != null) {
                 h.icon.setImageBitmap(cached);
             } else {
-                h.icon.setImageResource(android.R.drawable.sym_def_app_icon);
+                h.icon.setImageDrawable(null);
                 final String targetPkg = item.pkg;
+                final String targetAct = item.activityName;
                 iconExecutor.execute(() -> {
-                    final Bitmap bmp = repo.getIconBitmap(targetPkg);
+                    final Bitmap bmp = repo.getIconBitmap(targetPkg, targetAct);
                     if (bmp != null) {
                         runOnUiThread(() -> {
                             if (targetPkg.equals(h.boundPkg)) {
