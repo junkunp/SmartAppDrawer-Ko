@@ -119,6 +119,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private ImageButton clearBtn;
     private LinearLayout multiBar;
     private TextView multiCountView;
+    private FrameLayout gridFrame;
     private GridView grid;
     private ScrollView railScroll;
     private LinearLayout chipRow;
@@ -502,9 +503,15 @@ public class MainActivity extends Activity implements DialogsController.Host {
         bodyLp.topMargin = dp(8);
         root.addView(body, bodyLp);
 
+        gridFrame = new FrameLayout(this);
+        gridFrame.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(12f));
+            }
+        });
+
         grid = new GridView(this);
-        grid.setHorizontalSpacing(dp(7));
-        grid.setVerticalSpacing(dp(8));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setScrollingCacheEnabled(false);
         grid.setCacheColorHint(Color.TRANSPARENT);
@@ -513,7 +520,16 @@ public class MainActivity extends Activity implements DialogsController.Host {
         grid.setPersistentDrawingCache(ViewGroup.PERSISTENT_NO_CACHE);
         grid.setAlwaysDrawnWithCacheEnabled(false);
         grid.setClipToPadding(false);
-        grid.setPadding(dp(1), dp(3), dp(1), dp(14));
+        grid.setVerticalScrollBarEnabled(false);
+        grid.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {}
+            @Override public void onScroll(android.widget.AbsListView view, int first, int visible, int total) {
+                if (prefs.isWallpaperBg() || prefs.getBgAlpha() < 100) {
+                    View decor = getWindow() != null ? getWindow().getDecorView() : null;
+                    if (decor != null) decor.postInvalidateOnAnimation();
+                }
+            }
+        });
         grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int w = r - l;
             if (w > 0 && w != lastGridWidthPx) {
@@ -546,7 +562,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
             }
             return true;
         });
-        body.addView(grid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        gridFrame.addView(grid, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        body.addView(gridFrame, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
         railScroll = new ScrollView(this);
         railScroll.setVerticalScrollBarEnabled(false);
@@ -556,7 +574,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         chipRow.setOrientation(LinearLayout.VERTICAL);
         chipRow.setPadding(dp(6), dp(2), 0, dp(12));
         railScroll.addView(chipRow);
-        body.addView(railScroll, new LinearLayout.LayoutParams(dp(78), ViewGroup.LayoutParams.MATCH_PARENT));
+        body.addView(railScroll, new LinearLayout.LayoutParams(dp(76), ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
     }
@@ -596,6 +614,21 @@ public class MainActivity extends Activity implements DialogsController.Host {
         multiBar.setBackground(theme.cardDrawable(this, glass, frost, 16f, false));
         multiCountView.setTextColor(theme.colorText);
 
+        boolean smartisan = prefs.getAppCardStyle() == 0;
+        if (smartisan) {
+            grid.setHorizontalSpacing(0);
+            grid.setVerticalSpacing(0);
+            grid.setPadding(0, 0, 0, 0);
+            gridFrame.setClipToOutline(true);
+            gridFrame.setForeground(theme.smartisanGridOuterBorder(this, 12f));
+        } else {
+            grid.setHorizontalSpacing(dp(7));
+            grid.setVerticalSpacing(dp(8));
+            grid.setPadding(dp(1), dp(3), dp(1), dp(14));
+            gridFrame.setClipToOutline(false);
+            gridFrame.setForeground(null);
+        }
+
         updateSortChip();
         if (adapter != null) adapter.invalidateDrawables();
         if (lastGridWidthPx > 0) updateGridColumns(lastGridWidthPx);
@@ -616,7 +649,8 @@ public class MainActivity extends Activity implements DialogsController.Host {
         }
         float density = getResources().getDisplayMetrics().density;
         float widthDp = gridWidthPx / density;
-        float cellDp = prefs.isHideNames() ? 70f : 82f;
+        boolean smartisan = prefs.getAppCardStyle() == 0;
+        float cellDp = prefs.isHideNames() ? (smartisan ? 68f : 70f) : (smartisan ? 76f : 82f);
         int cols = (int) (widthDp / cellDp);
         grid.setNumColumns(Math.max(3, Math.min(8, cols)));
     }
@@ -1425,67 +1459,37 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private int dp(float v) { return theme.dp(this, v); }
     private void toast(String msg) { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); }
 
-    // ---- Adapter with ViewHolder, cached Drawable states & pure-async LRU icon loading ----
+    // ---- Adapter with ViewHolder, Smartisan tile & exact-px Drawables (zero density scaling bug) ----
     private final class AppAdapter extends BaseAdapter {
         private int themeGen = 1;
-        private Drawable.ConstantState cardNormalState;
-        private Drawable.ConstantState cardSelectedState;
-        private Drawable.ConstantState badgeMultiState;
-        private Drawable.ConstantState badgeStarState;
-        private Drawable.ConstantState badgeSelState;
 
         void invalidateDrawables() {
             themeGen++;
-            cardNormalState = null;
-            cardSelectedState = null;
-            badgeMultiState = null;
-            badgeStarState = null;
-            badgeSelState = null;
         }
 
-        private Drawable obtainCardBg(boolean selected) {
+        private Drawable createCardBg(boolean selected) {
+            boolean smartisan = prefs.getAppCardStyle() == 0;
             int cardAlpha = prefs.getAppCardAlpha();
-            if (selected) {
-                if (cardSelectedState == null) {
-                    cardSelectedState = theme.pillDrawable(MainActivity.this,
-                            Color.argb(135, Color.red(theme.colorAccentLight),
-                                    Color.green(theme.colorAccentLight), Color.blue(theme.colorAccentLight)),
-                            10).getConstantState();
-                }
-                if (cardSelectedState != null) return cardSelectedState.newDrawable(getResources());
-            } else {
-                if (cardNormalState == null) {
-                    cardNormalState = theme.appCardDrawable(MainActivity.this,
-                            prefs.isGlassOn(), cardAlpha, 10f).getConstantState();
-                }
-                if (cardNormalState != null) return cardNormalState.newDrawable(getResources());
+            boolean glass = prefs.isGlassOn();
+            if (smartisan) {
+                return theme.smartisanTileDrawable(MainActivity.this, selected, cardAlpha, glass);
             }
-            return theme.appCardDrawable(MainActivity.this, prefs.isGlassOn(), cardAlpha, 10f);
+            if (selected) {
+                return theme.pillDrawable(MainActivity.this,
+                        Color.argb(135, Color.red(theme.colorAccentLight),
+                                Color.green(theme.colorAccentLight), Color.blue(theme.colorAccentLight)),
+                        10f);
+            }
+            return theme.appCardDrawable(MainActivity.this, glass, cardAlpha, 10f);
         }
 
-        private Drawable obtainBadgeBg(int mode) {
-            if (mode == 3) {
-                if (badgeSelState == null) {
-                    badgeSelState = theme.miniBadgeDrawable(MainActivity.this, true, false).getConstantState();
-                }
-                if (badgeSelState != null) return badgeSelState.newDrawable(getResources());
-            } else if (mode == 2) {
-                if (badgeStarState == null) {
-                    badgeStarState = theme.miniBadgeDrawable(MainActivity.this, false, true).getConstantState();
-                }
-                if (badgeStarState != null) return badgeStarState.newDrawable(getResources());
-            } else {
-                if (badgeMultiState == null) {
-                    badgeMultiState = theme.miniBadgeDrawable(MainActivity.this, false, false).getConstantState();
-                }
-                if (badgeMultiState != null) return badgeMultiState.newDrawable(getResources());
-            }
+        private Drawable createBadgeBg(int mode) {
             return theme.miniBadgeDrawable(MainActivity.this, mode == 3, mode == 2);
         }
 
         private final class Holder {
-            LinearLayout card;
-            FrameLayout iconFrame;
+            FrameLayout cellRoot;
+            LinearLayout content;
             ImageView icon;
             TextView label;
             TextView badge;
@@ -1502,40 +1506,32 @@ public class MainActivity extends Activity implements DialogsController.Host {
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             Holder h;
+            boolean smartisan = prefs.getAppCardStyle() == 0;
+            boolean hideNames = prefs.isHideNames();
+            int iconSize = dp(hideNames ? (smartisan ? 50 : 56) : (smartisan ? 44 : 46));
+            int padH = dp(smartisan ? 3 : 4);
+            int padTop = dp(smartisan ? (hideNames ? 16 : 13) : 10);
+            int padBot = dp(smartisan ? (hideNames ? 16 : 11) : 9);
+
             if (convertView != null && convertView.getTag() instanceof Holder) {
                 h = (Holder) convertView.getTag();
             } else {
                 h = new Holder();
-                LinearLayout card = new LinearLayout(MainActivity.this);
-                card.setOrientation(LinearLayout.VERTICAL);
-                card.setGravity(Gravity.CENTER_HORIZONTAL);
-                card.setPadding(dp(5), dp(10), dp(5), dp(9));
+                FrameLayout cellRoot = new FrameLayout(MainActivity.this);
 
-                int iconSize = dp(prefs.isHideNames() ? 58 : 48);
-                FrameLayout iconFrame = new FrameLayout(MainActivity.this);
+                LinearLayout content = new LinearLayout(MainActivity.this);
+                content.setOrientation(LinearLayout.VERTICAL);
+                content.setGravity(Gravity.CENTER);
+                content.setPadding(padH, padTop, padH, padBot);
 
                 ImageView iv = new ImageView(MainActivity.this);
                 iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                FrameLayout.LayoutParams ivFlp = new FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER);
-                iconFrame.addView(iv, ivFlp);
-
-                // Frosted mini-pill badge overlaid in top-right corner so card heights stay strictly uniform
-                TextView badge = new TextView(MainActivity.this);
-                badge.setTextSize(8.5f);
-                badge.setGravity(Gravity.CENTER);
-                badge.setIncludeFontPadding(false);
-                badge.setPadding(dp(4), dp(2), dp(4), dp(2));
-                FrameLayout.LayoutParams bFlp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                        Gravity.TOP | Gravity.END);
-                bFlp.rightMargin = dp(1);
-                iconFrame.addView(badge, bFlp);
-
-                card.addView(iconFrame, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, iconSize));
+                LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+                ivLp.gravity = Gravity.CENTER_HORIZONTAL;
+                content.addView(iv, ivLp);
 
                 TextView label = new TextView(MainActivity.this);
-                label.setTextSize(11.5f);
+                label.setTextSize(smartisan ? 11.2f : 11.5f);
                 label.setLetterSpacing(0.01f);
                 label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 label.setGravity(Gravity.CENTER);
@@ -1543,33 +1539,45 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 label.setMaxLines(1);
                 label.setIncludeFontPadding(false);
                 label.setEllipsize(TextUtils.TruncateAt.END);
-                label.setPadding(dp(2), dp(7), dp(2), 0);
-                card.addView(label, new LinearLayout.LayoutParams(
+                label.setPadding(dp(2), dp(6), dp(2), 0);
+                content.addView(label, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                h.card = card;
-                h.iconFrame = iconFrame;
+                cellRoot.addView(content, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+
+                // Corner indicator tucked cleanly inside the tile top-right (Smartisan aesthetic)
+                TextView badge = new TextView(MainActivity.this);
+                badge.setTextSize(8f);
+                badge.setGravity(Gravity.CENTER);
+                badge.setIncludeFontPadding(false);
+                badge.setPadding(dp(3.5f), dp(1.5f), dp(3.5f), dp(1.5f));
+                FrameLayout.LayoutParams bFlp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.TOP | Gravity.END);
+                bFlp.topMargin = dp(4);
+                bFlp.rightMargin = dp(4);
+                cellRoot.addView(badge, bFlp);
+
+                h.cellRoot = cellRoot;
+                h.content = content;
                 h.icon = iv;
                 h.label = label;
                 h.badge = badge;
-                card.setTag(h);
-                convertView = card;
+                cellRoot.setTag(h);
+                convertView = cellRoot;
             }
 
             AppItem item = shown.get(position);
             boolean selected = multiSelectMode && selectedPkgs.contains(item.pkg);
 
             if (h.boundThemeGen != themeGen || h.boundSelected != selected) {
-                h.card.setBackground(obtainCardBg(selected));
+                h.cellRoot.setBackground(createCardBg(selected));
+                h.content.setPadding(padH, padTop, padH, padBot);
+                h.cellRoot.setMinimumHeight(dp(hideNames ? (smartisan ? 82 : 76) : (smartisan ? 90 : 86)));
                 h.boundSelected = selected;
             }
 
-            int iconSize = dp(prefs.isHideNames() ? 58 : 48);
-            ViewGroup.LayoutParams frameLp = h.iconFrame.getLayoutParams();
-            if (frameLp.height != iconSize) {
-                frameLp.height = iconSize;
-                h.iconFrame.setLayoutParams(frameLp);
-            }
             ViewGroup.LayoutParams ivLp = h.icon.getLayoutParams();
             if (ivLp.width != iconSize) {
                 ivLp.width = iconSize;
@@ -1580,13 +1588,14 @@ public class MainActivity extends Activity implements DialogsController.Host {
             h.label.setText(item.label);
             if (h.boundThemeGen != themeGen) {
                 h.label.setTextColor(theme.colorText);
-                if (prefs.getAppCardAlpha() < 25 && (prefs.isWallpaperBg() || prefs.getBgAlpha() < 85)) {
-                    h.label.setShadowLayer(2.5f, 0f, 1f, theme.night ? 0x99000000 : 0x55FFFFFF);
+                h.label.setTextSize(smartisan ? 11.2f : 11.5f);
+                if (prefs.getAppCardAlpha() < 55 && (prefs.isWallpaperBg() || prefs.getBgAlpha() < 90)) {
+                    h.label.setShadowLayer(2.2f, 0f, 1f, theme.night ? 0xAA000000 : 0x66FFFFFF);
                 } else {
                     h.label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
                 }
             }
-            int labelVis = prefs.isHideNames() ? View.GONE : View.VISIBLE;
+            int labelVis = hideNames ? View.GONE : View.VISIBLE;
             if (h.label.getVisibility() != labelVis) {
                 h.label.setVisibility(labelVis);
             }
@@ -1599,7 +1608,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 if (h.badge.getVisibility() != View.VISIBLE) h.badge.setVisibility(View.VISIBLE);
                 if (h.boundBadgeMode != badgeMode || h.boundThemeGen != themeGen) {
                     h.badge.setText(badgeMode == 3 ? "✓" : (badgeMode == 2 ? "★" : "••"));
-                    h.badge.setBackground(obtainBadgeBg(badgeMode));
+                    h.badge.setBackground(createBadgeBg(badgeMode));
                     h.badge.setTextColor(badgeMode == 3 ? Color.WHITE
                             : (badgeMode == 2 ? theme.colorStar : theme.colorAccent));
                 }
