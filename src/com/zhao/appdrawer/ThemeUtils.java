@@ -147,6 +147,57 @@ public final class ThemeUtils {
         return new RippleDrawable(ColorStateList.valueOf(colorRipple), surface, mask);
     }
 
+    /**
+     * App grid card background supporting 0% (borderless flat), 1..99% (translucent frosted),
+     * and 100% (solid rounded white/dark card).
+     */
+    public Drawable appCardDrawable(Context ctx, boolean glassOn, int cardAlphaPct, float radiusDp) {
+        if (cardAlphaPct <= 0) {
+            return borderlessRipple(radiusDp, ctx);
+        }
+        float r = dp(ctx, radiusDp);
+        float t = Math.max(0f, Math.min(1f, cardAlphaPct / 100f));
+        int base = night ? Color.parseColor("#1D2636") : Color.WHITE;
+        Drawable surface;
+        if (cardAlphaPct >= 100) {
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(base);
+            shape.setCornerRadius(r);
+            shape.setStroke(Math.max(1, dp(ctx, 0.7f)), night ? 0x2AFFFFFF : 0x1A0F172A);
+            surface = shape;
+        } else if (glassOn) {
+            int alphaTop = Math.min(255, Math.max(4, Math.round(t * 252f)));
+            int alphaBot = Math.min(255, Math.max(3, Math.round(t * 236f)));
+            int cTop = Color.argb(alphaTop, Color.red(base), Color.green(base), Color.blue(base));
+            int cBot = Color.argb(alphaBot, Color.red(base), Color.green(base), Color.blue(base));
+
+            GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{cTop, cBot});
+            fill.setCornerRadius(r);
+            int strokeAlpha = Math.round(t * (night ? 76f : 210f));
+            fill.setStroke(Math.max(1, dp(ctx, 1.0f)), Color.argb(strokeAlpha, 255, 255, 255));
+
+            GradientDrawable outerRim = new GradientDrawable();
+            outerRim.setColor(Color.TRANSPARENT);
+            outerRim.setCornerRadius(r);
+            int rimAlpha = Math.round(t * (night ? 56f : 24f));
+            outerRim.setStroke(Math.max(1, dp(ctx, 0.7f)), night ? Color.argb(rimAlpha, 0, 0, 0) : Color.argb(rimAlpha, 15, 23, 42));
+
+            surface = new LayerDrawable(new Drawable[]{fill, outerRim});
+        } else {
+            int alpha = Math.min(255, Math.max(4, Math.round(t * 255f)));
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(Color.argb(alpha, Color.red(base), Color.green(base), Color.blue(base)));
+            shape.setCornerRadius(r);
+            shape.setStroke(Math.max(1, dp(ctx, 0.6f)),
+                    Color.argb(Math.round(t * (night ? 34f : 22f)), night ? 255 : 15, night ? 255 : 23, night ? 255 : 42));
+            surface = shape;
+        }
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(r);
+        return new RippleDrawable(ColorStateList.valueOf(colorRipple), surface, mask);
+    }
+
     public Drawable glassCircleDrawable(Context ctx, boolean glassOn, int frost) {
         return cardDrawable(ctx, glassOn, Math.min(100, frost + 10), 999f, true);
     }
