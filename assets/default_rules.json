@@ -16,6 +16,9 @@
     "数码社区",
     "视频音乐",
     "浏览器",
+    "网络代理",
+    "密码安全",
+    "网盘存储",
     "摄影修图",
     "办公学习",
     "AI助手",
@@ -38,8 +41,11 @@
     "运动健康",
     "求职招聘",
     "房产租房",
-    "数码社区",
+    "网络代理",
+    "密码安全",
+    "网盘存储",
     "浏览器",
+    "数码社区",
     "摄影修图",
     "购物支付",
     "视频音乐",
@@ -62,16 +68,24 @@
     { "match": "qq阅读", "tags": ["办公学习"] },
     { "match": "qq音乐", "tags": ["视频音乐"] },
     { "match": "网易云音乐", "tags": ["视频音乐"] },
+    { "match": "汽水音乐", "tags": ["视频音乐"] },
     { "match": "企业微信", "tags": ["办公学习", "社交聊天"] },
+    { "match": "钉钉", "tags": ["办公学习", "社交聊天"] },
+    { "match": "飞书", "tags": ["办公学习", "社交聊天"] },
     { "match": "支付宝", "tags": ["购物支付", "金融银行"] },
     { "match": "com.eg.android.alipaygphone", "tags": ["购物支付", "金融银行"] },
     { "match": "支付宝蚂蚁", "tags": ["金融银行"] },
+    { "match": "京东金融", "tags": ["金融银行", "购物支付"] },
     { "match": "抖音商城", "tags": ["购物支付"] },
     { "match": "douyin.mall", "tags": ["购物支付"] },
+    { "match": "夸克网盘", "tags": ["网盘存储"] },
     { "match": "kromite", "tags": ["浏览器"] },
     { "match": "cromite", "tags": ["浏览器"] },
     { "match": "bromite", "tags": ["浏览器"] },
+    { "match": "fennec", "tags": ["浏览器"] },
+    { "match": "duckduckgo", "tags": ["浏览器"] },
     { "match": "lindo", "tags": ["数码社区"] },
+    { "match": "com.github.android", "tags": ["数码社区", "工具"] },
     { "match": "eta flat", "tags": ["AI助手"] },
     { "match": "etaflat", "tags": ["AI助手"] },
     { "match": "eta_flat", "tags": ["AI助手"] },
@@ -88,12 +102,18 @@
     { "match": "meituan", "tags": ["外卖", "餐饮美食"] },
     { "match": "肯德基", "tags": ["餐饮美食", "外卖"] },
     { "match": "麦当劳", "tags": ["餐饮美食", "外卖"] },
+    { "match": "瑞幸咖啡", "tags": ["餐饮美食", "外卖"] },
+    { "match": "库迪咖啡", "tags": ["餐饮美食", "外卖"] },
+    { "match": "霸王茶姬", "tags": ["餐饮美食", "外卖"] },
     { "match": "大众点评", "tags": ["餐饮美食", "生活服务"] },
     { "match": "交管12123", "tags": ["政务社保", "出行地图"] },
     { "match": "个人所得税", "tags": ["政务社保"] },
     { "match": "国家网络身份认证", "tags": ["政务社保"] },
+    { "match": "国家政务服务", "tags": ["政务社保"] },
+    { "match": "国家医保服务", "tags": ["政务社保"] },
     { "match": "社会保险", "tags": ["政务社保"] },
     { "match": "oppo健康", "tags": ["运动健康"] },
+    { "match": "欢太健康", "tags": ["运动健康"] },
     { "match": "华为运动健康", "tags": ["运动健康"] },
     { "match": "小米运动", "tags": ["运动健康"] },
     { "match": "一加社区", "tags": ["数码社区"] },
@@ -111,6 +131,7 @@
     { "match": "com.tencent.tim", "tags": ["社交聊天"] },
     { "match": "com.microsoft.emmx", "tags": ["浏览器"] },
     { "match": "youtube", "tags": ["视频音乐"] },
+    { "match": "noutube", "tags": ["视频音乐"] },
     { "match": "com.google.android.youtube", "tags": ["视频音乐"] },
     { "match": "gemini", "tags": ["AI助手"] },
     { "match": "com.google.android.apps.bard", "tags": ["AI助手"] },
@@ -120,22 +141,31 @@
     { "match": "apps.maps", "tags": ["Google系列", "出行地图"] },
     { "match": "google相册", "tags": ["Google系列"] },
     { "match": "google photos", "tags": ["Google系列"] },
-    { "match": "google云端硬盘", "tags": ["Google系列"] },
-    { "match": "google drive", "tags": ["Google系列"] },
+    { "match": "google云端硬盘", "tags": ["Google系列", "网盘存储"] },
+    { "match": "google drive", "tags": ["Google系列", "网盘存储"] },
     { "match": "chrome", "tags": ["Google系列", "浏览器"] },
     { "match": "gboard", "tags": ["Google系列", "系统"] },
     { "match": "google play", "tags": ["Google系列"] },
     { "match": "剪映", "tags": ["摄影修图"] },
     { "match": "美图秀秀", "tags": ["摄影修图"] },
-    { "match": "醒图", "tags": ["摄影修图"] }
+    { "match": "醒图", "tags": ["摄影修图"] },
+    { "match": "librera", "tags": ["办公学习"] },
+    { "match": "mihon", "tags": ["办公学习"] },
+    { "match": "tachiyomi", "tags": ["办公学习"] },
+    { "match": "termius", "tags": ["工具"] },
+    { "match": "gopeed", "tags": ["工具"] },
+    { "match": "mt管理器", "tags": ["工具"] },
+    { "match": "识货", "tags": ["购物支付"] },
+    { "match": "金铲铲之战", "tags": ["游戏"] },
+    { "match": "gta", "tags": ["游戏"] }
   ],
   "rules": {
     "AI助手": [
       "chatgpt", "gemini", "muse", "豆包", "kimi", "通义", "文心一言", "deepseek",
-      "智谱", "讯飞星火", "腾讯元宝", "元宝", "copilot", "perplexity", "grok",
+      "智谱", "清言", "讯飞星火", "腾讯元宝", "元宝", "copilot", "perplexity", "grok",
       "nanobot", "openai", "anthropic", "claude", "moonshot", "智能助手ai",
       "ai助手", "ai聊天", "eta flat", "etaflat", "cowagent", "antigravity", "ollama",
-      "hugging", "qwen", "chatbox"
+      "hugging", "qwen", "chatbox", "poe", "manus", "monica", "cherry studio", "rikkahub", "cursor"
     ],
     "Google系列": [
       "com.google.android.gm", "com.google.android.apps.maps",
@@ -146,101 +176,133 @@
       "google play", "google相册", "google云端", "google日历", "google翻译",
       "google文件", "google lens", "谷歌"
     ],
+    "网络代理": [
+      "clash", "v2ray", "nekobox", "sing-box", "singbox", "surfboard", "shadowrocket",
+      "mihomo", "flclash", "karing", "hiddify", "wireguard", "openvpn", "tailscale",
+      "zerotier", "vpn", "代理", "ssr", "trojan", "matsuri"
+    ],
+    "密码安全": [
+      "bitwarden", "keepass", "1password", "enpass", "proton pass", "authenticator",
+      "2fas", "aegis", "ente auth", "密码管理", "密码本", "双重验证", "令牌"
+    ],
+    "网盘存储": [
+      "网盘", "云盘", "百度网盘", "阿里云盘", "夸克网盘", "123云盘", "天翼云盘",
+      "移动云盘", "迅雷", "pikpak", "alist", "onedrive", "dropbox", "mega", "nextcloud"
+    ],
     "浏览器": [
-      "kromite", "cromite", "bromite", "firefox", "brave", "vivaldi",
-      "mises", "quetta", "duckduckgo", "tor browser", "quark", "夸克",
-      "uc浏览器", "x浏览器", "via浏览器", "kiwi browser", "soul浏览器", "aloha"
+      "kromite", "cromite", "bromite", "firefox", "fennec", "brave", "vivaldi",
+      "mises", "quetta", "duckduckgo", "tor browser", "quark", "夸克", "opera",
+      "uc浏览器", "x浏览器", "via浏览器", "kiwi browser", "soul浏览器", "aloha",
+      "alook", "雨见", "狐猴", "lemur", "360浏览器", "搜狗浏览器"
     ],
     "外卖": [
       "外卖", "闪购", "饿了么", "ele.me", "京东秒送", "ubereats", "doordash"
     ],
     "买菜生鲜": [
       "盒马", "叮咚买菜", "美团买菜", "小象超市", "朴朴", "多多买菜", "买菜",
-      "生鲜", "永辉生活", "大润发优鲜", "山姆"
+      "生鲜", "永辉生活", "大润发优鲜", "山姆", "七鲜", "每日优鲜"
     ],
     "餐饮美食": [
-      "肯德基", "麦当劳", "kfc", "mcdonald", "瑞幸", "星巴克", "starbucks",
-      "喜茶", "蜜雪冰城", "霸王茶姬", "茶百道", "古茗", "奈雪", "必胜客",
-      "汉堡王", "塔斯汀", "海底捞", "库迪", "大众点评", "dianping", "美食", "点餐"
+      "肯德基", "麦当劳", "kfc", "mcdonald", "瑞幸", "luckin", "星巴克", "starbucks",
+      "喜茶", "蜜雪冰城", "霸王茶姬", "茶百道", "古茗", "奈雪", "沪上阿姨", "必胜客",
+      "汉堡王", "华莱士", "塔斯汀", "达美乐", "海底捞", "西贝", "老乡鸡", "小菜园",
+      "库迪", "大众点评", "dianping", "下厨房", "豆果", "美食", "点餐"
     ],
     "快递物流": [
       "顺丰", "菜鸟", "快递", "中通", "圆通", "韵达", "申通", "极兔", "德邦",
-      "丰巢", "ems", "物流", "寄件"
+      "丰巢", "ems", "邮政", "闪送", "货拉拉", "达达", "物流", "寄件"
     ],
     "政务社保": [
       "个人所得税", "税务", "纳税", "国家网络身份", "交管12123", "交管", "社会保险",
       "社保", "医保", "公积金", "随申办", "粤省事", "秦务员", "浙里办", "闽政通",
-      "苏服办", "天府通办", "冀时办", "政务", "反诈中心", "国家反诈", "电子证照",
-      "信用中国", "12315"
+      "苏服办", "天府通办", "皖事通", "鄂汇办", "北京通", "津心办", "冀时办",
+      "政务", "反诈中心", "国家反诈", "电子证照", "12333", "信用中国", "12315"
     ],
     "缴费通信": [
-      "网上国网", "南方电网", "掌上电力", "电费", "水费", "燃气", "中国联通",
-      "中国移动", "中国电信", "中国广电", "移动和小区", "营业厅", "和家亲", "联通",
-      "电信营业厅", "移动营业厅", "宽带"
+      "网上国网", "南方电网", "南网在线", "掌上电力", "电费", "水费", "燃气",
+      "中国联通", "中国移动", "中国电信", "中国广电", "移动和小区", "营业厅",
+      "和家亲", "联通", "电信营业厅", "移动营业厅", "宽带"
     ],
     "运动健康": [
-      "健身", "健康", "keep", "strava", "悦跑圈", "薄荷健康", "医院", "挂号",
-      "丁香医生", "好大夫", "微医", "平安健康", "京东健康", "阿里健康", "医疗", "运动"
+      "健身", "健康", "keep", "strava", "zepp", "悦跑圈", "咕咚", "训记",
+      "薄荷健康", "医院", "挂号", "丁香医生", "好大夫", "微医", "平安健康",
+      "平安好医生", "京东健康", "阿里健康", "美柚", "小睡眠", "医疗", "运动"
     ],
     "求职招聘": [
-      "boss直聘", "智联招聘", "前程无忧", "51job", "猎聘", "拉勾", "脉脉", "招聘", "求职"
+      "boss直聘", "智联招聘", "前程无忧", "51job", "猎聘", "拉勾", "实习僧",
+      "鱼泡", "脉脉", "招聘", "求职"
     ],
     "房产租房": [
-      "安居客", "贝壳找房", "链家", "自如", "我爱我家", "房天下", "租房", "找房"
+      "安居客", "贝壳找房", "链家", "自如", "我爱我家", "房天下", "巴乐兔",
+      "租房", "找房"
     ],
     "数码社区": [
       "一加社区", "酷安", "coolapk", "小米社区", "花粉俱乐部", "oppo社区", "vivo社区",
+      "ithome", "it之家", "少数派", "sspai", "github", "掘金", "csdn", "思否",
       "虎扑", "nga", "v2ex", "reddit", "数码"
     ],
     "摄影修图": [
       "美图", "醒图", "lightroom", "snapseed", "vsco", "修图", "剪映", "capcut",
-      "inshot", "picsart", "泼辣", "facetune", "camera360", "无他相机", "轻颜",
-      "b612", "foodie", "黄油相机", "snapchat相机", "照片编辑", "图片编辑",
+      "必剪", "快影", "inshot", "picsart", "泼辣", "facetune", "camera360", "无他相机",
+      "轻颜", "b612", "foodie", "黄油相机", "snapchat相机", "照片编辑", "图片编辑",
       "视频剪辑", "滤镜", "拼图"
     ],
     "购物支付": [
       "alipay", "淘宝", "taobao", "天猫", "京东", "jingdong", "pinduoduo",
-      "拼多多", "闲鱼", "xianyu", "得物", "唯品会", "苏宁易购", "当当", "amazon",
-      "ebay", "shopee", "lazada", "转转", "购物", "商城", "超市", "严选", "考拉",
-      "拼单"
+      "拼多多", "闲鱼", "xianyu", "得物", "识货", "唯品会", "1688", "值得买",
+      "慢慢买", "苏宁易购", "当当", "amazon", "ebay", "shopee", "lazada",
+      "转转", "购物", "商城", "超市", "严选", "考拉", "拼单"
     ],
     "视频音乐": [
       "抖音", "aweme", "快手", "kuaishou", "哔哩哔哩", "bilibili", "b站",
       "腾讯视频", "爱奇艺", "iqiyi", "优酷", "youku", "芒果tv", "网易云",
-      "cloudmusic", "qqmusic", "酷狗", "酷我", "spotify", "netflix", "西瓜视频",
-      "好看视频", "视频", "音乐", "直播", "电台", "喜马拉雅", "播客", "podcast",
-      "相册视频", "apple music"
+      "cloudmusic", "qqmusic", "酷狗", "酷我", "汽水音乐", "spotify", "netflix",
+      "disney", "twitch", "revanced", "noutube", "西瓜视频", "好看视频",
+      "视频", "音乐", "直播", "电台", "喜马拉雅", "小宇宙", "荔枝", "播客",
+      "podcast", "vlc", "mx player", "kodi", "emby", "jellyfin", "相册视频",
+      "apple music"
     ],
     "社交聊天": [
       "微信", "wechat", "tencent.mm", "re:\\bqq\\b", "com.tencent.mobileqq",
       "飞书", "feishu", "lark", "钉钉", "dingtalk", "telegram", "whatsapp",
-      "微博", "weibo", "小红书", "xiaohongshu", "messenger", "signal", "discord",
-      "陌陌", "知乎", "zhihu", "贴吧", "聊天", "社交", "re:\\btim\\b", "douban", "豆瓣"
+      "line", "微博", "weibo", "小红书", "xiaohongshu", "messenger", "signal",
+      "discord", "soul", "即刻", "陌陌", "知乎", "zhihu", "贴吧", "聊天",
+      "社交", "re:\\btim\\b", "douban", "豆瓣"
     ],
     "金融银行": [
       "银行", "bank", "unionpay", "cloudpay", "工商", "icbc", "建设银行", "ccb",
-      "农业银行", "中国银行", "招商银行", "cmb", "交通银行", "邮储", "浦发",
-      "中信", "光大", "平安", "证券", "股票", "基金", "理财", "paypal", "钱包",
-      "wallet", "记账", "同花顺", "东方财富", "雪球", "信用卡", "保险"
+      "农业银行", "中国银行", "招商银行", "掌上生活", "cmb", "交通银行", "邮储",
+      "浦发", "兴业", "民生", "中信", "光大", "华夏", "广发", "平安", "微众",
+      "网商", "数字人民币", "度小满", "证券", "股票", "基金", "理财", "paypal",
+      "钱包", "wallet", "记账", "钱迹", "鲨鱼记账", "一木记账", "随手记",
+      "同花顺", "东方财富", "雪球", "涨乐", "富途", "自选股", "信用卡", "保险"
     ],
     "出行地图": [
-      "高德", "amap", "地图", "导航", "滴滴", "didi", "携程", "ctrip", "去哪儿",
-      "qunar", "飞猪", "航旅纵横", "铁路", "metro", "uber", "lyft", "哈啰",
-      "青桔", "曹操出行", "t3出行", "航空", "航班", "机票", "火车票", "出行",
-      "打车", "租车", "共享单车", "智行"
+      "高德", "amap", "地图", "导航", "滴滴", "didi", "花小猪", "携程", "ctrip",
+      "去哪儿", "qunar", "飞猪", "同程", "航旅纵横", "飞常准", "车来了", "铁路",
+      "metro", "大都会", "uber", "lyft", "哈啰", "青桔", "曹操出行", "t3出行",
+      "小牛电动", "九号出行", "雅迪", "爱玛", "小刀", "蔚来", "小鹏", "理想汽车",
+      "小米汽车", "比亚迪", "tesla", "特斯拉", "航空", "航班", "机票", "火车票",
+      "出行", "打车", "租车", "共享单车", "智行"
     ],
     "办公学习": [
       "wps", "office", "word", "excel", "powerpoint", "有道", "youdao", "词典",
       "翻译", "notion", "obsidian", "印象笔记", "evernote", "pdf", "学习",
-      "课程", "网课", "作业", "考试", "duolingo", "扇贝", "百词斩", "中国大学",
-      "邮箱", "outlook", "zoom", "teams", "石墨", "语雀", "网盘", "云盘", "文档",
-      "阅读", "读书", "小说", "kindle", "扫描全能王", "camscanner", "slack", "linear"
+      "课程", "网课", "作业", "考试", "duolingo", "多邻国", "扇贝", "百词斩",
+      "墨墨", "不背单词", "学习通", "中国大学", "得到", "粉笔", "驾考宝典",
+      "小猿", "作业帮", "邮箱", "outlook", "zoom", "teams", "石墨", "语雀",
+      "文档", "滴答清单", "todoist", "forest", "番茄todo", "阅读", "读书",
+      "小说", "kindle", "librera", "mihon", "tachiyomi", "静读天下", "起点",
+      "晋江", "番茄免费", "七猫", "扫描全能王", "camscanner", "slack", "linear"
     ],
     "游戏": [
-      "王者荣耀", "原神", "genshin", "和平精英", "英雄联盟", "游戏", "game",
-      "steam", "epic", "崩坏", "明日方舟", "阴阳师", "炉石", "minecraft",
-      "roblox", "消消乐", "斗地主", "麻将", "pubg", "mihoyo", "hoyoverse",
-      "tencent.tmgp", "4399", "taptap", "starrail", "zzz"
+      "王者荣耀", "原神", "genshin", "和平精英", "英雄联盟", "金铲铲", "蛋仔派对",
+      "第五人格", "光·遇", "暗区突围", "永劫无间", "三角洲行动", "穿越火线",
+      "火影忍者", "碧蓝航线", "游戏", "game", "steam", "epic", "崩坏",
+      "明日方舟", "阴阳师", "炉石", "minecraft", "我的世界", "roblox", "消消乐",
+      "斗地主", "麻将", "pubg", "mihoyo", "hoyoverse", "tencent.tmgp", "4399",
+      "taptap", "好游快爆", "starrail", "zzz", "playstation", "xbox", "retroarch",
+      "ppsspp", "gta"
     ],
     "生活服务": [
       "58同城", "公交", "地铁", "加油", "充电", "洗车", "猫眼", "淘票票", "生活", "电影"
@@ -248,10 +310,11 @@
     "工具": [
       "文件", "file", "计算器", "calculator", "时钟", "clock", "timer", "计时器",
       "录音", "备忘录", "便签", "日历", "calendar", "天气", "weather", "手电筒",
-      "指南针", "vpn", "代理", "clash", "v2ray", "termux", "终端", "shizuku",
-      "magisk", "备份", "清理", "压缩", "解压", "下载", "浏览器", "browser",
-      "microsoft edge", "firefox", "二维码", "测速", "工具", "re:\\btool\\b",
-      "管理器", "闹钟", "秒表", "水平仪", "放大镜", "authenticator", "bitwarden"
+      "指南针", "termux", "termius", "juicessh", "终端", "shizuku", "magisk",
+      "gopeed", "1dm", "adm", "aria2", "scene", "app ops", "李跳跳", "gkd",
+      "小黑屋", "hail", "备份", "清理", "压缩", "解压", "下载", "浏览器",
+      "browser", "microsoft edge", "二维码", "测速", "工具", "re:\\btool\\b",
+      "管理器", "闹钟", "秒表", "水平仪", "放大镜"
     ],
     "系统": [
       "设置", "settings", "相机", "camera", "相册", "图库", "gallery", "应用商店",
