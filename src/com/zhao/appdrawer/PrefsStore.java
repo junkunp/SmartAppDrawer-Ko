@@ -46,7 +46,9 @@ public class PrefsStore {
     public static final String K_HIDE_NAMES = "hide_names";
     public static final String K_HIDE_TAB_COUNTS = "hide_tab_counts";
     public static final String K_TAB_DISPLAY_MODE = "tab_display_mode"; // 0=text, 1=icon+text, 2=icon-only
-    public static final String K_APP_CARD_ALPHA = "app_card_alpha";     // 0=transparent/flat, 1..99=translucent, 100=solid white/dark card
+    public static final String K_APP_CARD_STYLE = "app_card_style_v23"; // 0=Smartisan grid (default), 1=rounded micro-card
+    public static final String K_APP_CARD_ALPHA = "app_card_alpha_v23"; // 0=transparent, 1..99=frosted pane, 100=solid tile
+    public static final String K_APP_ICON_PACK = "app_icon_pack";       // ""=system/LauncherApps default
     public static final String K_THEME_MODE = "theme_mode"; // 0=system, 1=light, 2=dark
     public static final String K_GRID_COLS = "grid_cols"; // 0 = auto
     public static final String K_SORT_MODE = "sort_mode"; // 0=name, 1=smart/common, 2=recent, 3=install
@@ -59,10 +61,12 @@ public class PrefsStore {
     public static final String K_EDGE_WIDTH_DP = "edge_width_dp"; // 2..20
     public static final String K_EDGE_COLOR = "edge_color_idx"; // 0..4
 
-    // Optimal visual defaults ("视觉最佳" - Liquid Glass)
+    // Optimal visual defaults ("锤子宫格 · 视觉最佳")
     public static final boolean DEFAULT_GLASS_ON = true;
     public static final int DEFAULT_GLASS_FROST = 68;
-    public static final int DEFAULT_APP_CARD_ALPHA = 68;
+    public static final int DEFAULT_APP_CARD_STYLE = 0;   // 0=Smartisan seamless hairline grid
+    public static final int DEFAULT_APP_CARD_ALPHA = 38;  // airy translucent pane like Smartisan OS
+    public static final String DEFAULT_APP_ICON_PACK = "";
     public static final int DEFAULT_BG_ALPHA = 92;
     public static final boolean DEFAULT_WALLPAPER_BG = false;
     public static final int DEFAULT_BLUR_RADIUS = 48;
@@ -167,8 +171,17 @@ public class PrefsStore {
     public boolean isHideTabCounts() { return prefs.getBoolean(K_HIDE_TAB_COUNTS, DEFAULT_HIDE_TAB_COUNTS); }
     public int getTabDisplayMode() { return clamp(prefs.getInt(K_TAB_DISPLAY_MODE, DEFAULT_TAB_DISPLAY_MODE), 0, 2); }
     public void setTabDisplayMode(int mode) { prefs.edit().putInt(K_TAB_DISPLAY_MODE, clamp(mode, 0, 2)).apply(); }
+    public int getAppCardStyle() { return clamp(prefs.getInt(K_APP_CARD_STYLE, DEFAULT_APP_CARD_STYLE), 0, 1); }
     public int getAppCardAlpha() { return clamp(prefs.getInt(K_APP_CARD_ALPHA, DEFAULT_APP_CARD_ALPHA), 0, 100); }
+    public String getAppIconPack() { return prefs.getString(K_APP_ICON_PACK, DEFAULT_APP_ICON_PACK).trim(); }
     public void setAppCardAlpha(int alphaPct) { prefs.edit().putInt(K_APP_CARD_ALPHA, clamp(alphaPct, 0, 100)).apply(); }
+    public void setAppCardAndPack(int cardStyle, int alphaPct, String iconPack) {
+        prefs.edit()
+                .putInt(K_APP_CARD_STYLE, clamp(cardStyle, 0, 1))
+                .putInt(K_APP_CARD_ALPHA, clamp(alphaPct, 0, 100))
+                .putString(K_APP_ICON_PACK, iconPack == null ? "" : iconPack.trim())
+                .apply();
+    }
     public int getThemeMode() { return clamp(prefs.getInt(K_THEME_MODE, DEFAULT_THEME_MODE), 0, 2); }
 
     public String getCategoryIconSpec(String catName) {
@@ -241,7 +254,7 @@ public class PrefsStore {
                 DEFAULT_WALLPAPER_BG, DEFAULT_BLUR_RADIUS, DEFAULT_HIDE_NAMES,
                 DEFAULT_HIDE_TAB_COUNTS, DEFAULT_TAB_DISPLAY_MODE, DEFAULT_THEME_MODE,
                 DEFAULT_GRID_COLS, DEFAULT_HIDE_EMPTY_CATS);
-        setAppCardAlpha(DEFAULT_APP_CARD_ALPHA);
+        setAppCardAndPack(DEFAULT_APP_CARD_STYLE, DEFAULT_APP_CARD_ALPHA, DEFAULT_APP_ICON_PACK);
     }
 
     // ---- AI Config ----
@@ -752,7 +765,9 @@ public class PrefsStore {
             settings.put(K_HIDE_NAMES, isHideNames());
             settings.put(K_HIDE_TAB_COUNTS, isHideTabCounts());
             settings.put(K_TAB_DISPLAY_MODE, getTabDisplayMode());
+            settings.put(K_APP_CARD_STYLE, getAppCardStyle());
             settings.put(K_APP_CARD_ALPHA, getAppCardAlpha());
+            settings.put(K_APP_ICON_PACK, getAppIconPack());
             settings.put(K_THEME_MODE, getThemeMode());
             settings.put(K_GRID_COLS, getGridCols());
             settings.put(K_SORT_MODE, getSortMode());
@@ -818,7 +833,9 @@ public class PrefsStore {
                 if (s.has(K_HIDE_NAMES)) ed.putBoolean(K_HIDE_NAMES, s.optBoolean(K_HIDE_NAMES));
                 if (s.has(K_HIDE_TAB_COUNTS)) ed.putBoolean(K_HIDE_TAB_COUNTS, s.optBoolean(K_HIDE_TAB_COUNTS));
                 if (s.has(K_TAB_DISPLAY_MODE)) ed.putInt(K_TAB_DISPLAY_MODE, clamp(s.optInt(K_TAB_DISPLAY_MODE), 0, 2));
+                if (s.has(K_APP_CARD_STYLE)) ed.putInt(K_APP_CARD_STYLE, clamp(s.optInt(K_APP_CARD_STYLE), 0, 1));
                 if (s.has(K_APP_CARD_ALPHA)) ed.putInt(K_APP_CARD_ALPHA, clamp(s.optInt(K_APP_CARD_ALPHA), 0, 100));
+                if (s.has(K_APP_ICON_PACK)) ed.putString(K_APP_ICON_PACK, s.optString(K_APP_ICON_PACK, ""));
                 if (s.has(K_THEME_MODE)) ed.putInt(K_THEME_MODE, clamp(s.optInt(K_THEME_MODE), 0, 2));
                 if (s.has(K_GRID_COLS)) ed.putInt(K_GRID_COLS, clamp(s.optInt(K_GRID_COLS), 0, 6));
                 if (s.has(K_SORT_MODE)) ed.putInt(K_SORT_MODE, clamp(s.optInt(K_SORT_MODE), 0, 3));
