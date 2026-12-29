@@ -45,6 +45,8 @@ public class PrefsStore {
     public static final String K_BLUR_RADIUS = "blur_radius";
     public static final String K_HIDE_NAMES = "hide_names";
     public static final String K_HIDE_TAB_COUNTS = "hide_tab_counts";
+    public static final String K_TAB_DISPLAY_MODE = "tab_display_mode"; // 0=text, 1=icon+text, 2=icon-only
+    public static final String K_APP_CARD_ALPHA = "app_card_alpha";     // 0=transparent/flat, 1..99=translucent, 100=solid white/dark card
     public static final String K_THEME_MODE = "theme_mode"; // 0=system, 1=light, 2=dark
     public static final String K_GRID_COLS = "grid_cols"; // 0 = auto
     public static final String K_SORT_MODE = "sort_mode"; // 0=name, 1=smart/common, 2=recent, 3=install
@@ -60,11 +62,13 @@ public class PrefsStore {
     // Optimal visual defaults ("视觉最佳" - Liquid Glass)
     public static final boolean DEFAULT_GLASS_ON = true;
     public static final int DEFAULT_GLASS_FROST = 68;
+    public static final int DEFAULT_APP_CARD_ALPHA = 68;
     public static final int DEFAULT_BG_ALPHA = 92;
     public static final boolean DEFAULT_WALLPAPER_BG = false;
     public static final int DEFAULT_BLUR_RADIUS = 48;
     public static final boolean DEFAULT_HIDE_NAMES = false;
     public static final boolean DEFAULT_HIDE_TAB_COUNTS = false;
+    public static final int DEFAULT_TAB_DISPLAY_MODE = 0; // 0=text, 1=icon+text, 2=icon-only
     public static final int DEFAULT_THEME_MODE = 0; // 0=follow system
     public static final int DEFAULT_GRID_COLS = 0; // auto
     public static final boolean DEFAULT_HIDE_EMPTY_CATS = true;
@@ -161,7 +165,27 @@ public class PrefsStore {
     public int getBlurRadius() { return clamp(prefs.getInt(K_BLUR_RADIUS, DEFAULT_BLUR_RADIUS), 0, 120); }
     public boolean isHideNames() { return prefs.getBoolean(K_HIDE_NAMES, DEFAULT_HIDE_NAMES); }
     public boolean isHideTabCounts() { return prefs.getBoolean(K_HIDE_TAB_COUNTS, DEFAULT_HIDE_TAB_COUNTS); }
+    public int getTabDisplayMode() { return clamp(prefs.getInt(K_TAB_DISPLAY_MODE, DEFAULT_TAB_DISPLAY_MODE), 0, 2); }
+    public void setTabDisplayMode(int mode) { prefs.edit().putInt(K_TAB_DISPLAY_MODE, clamp(mode, 0, 2)).apply(); }
+    public int getAppCardAlpha() { return clamp(prefs.getInt(K_APP_CARD_ALPHA, DEFAULT_APP_CARD_ALPHA), 0, 100); }
+    public void setAppCardAlpha(int alphaPct) { prefs.edit().putInt(K_APP_CARD_ALPHA, clamp(alphaPct, 0, 100)).apply(); }
     public int getThemeMode() { return clamp(prefs.getInt(K_THEME_MODE, DEFAULT_THEME_MODE), 0, 2); }
+
+    public String getCategoryIconSpec(String catName) {
+        if (catName == null || catName.isEmpty()) return "";
+        return prefs.getString("cat_icon_" + catName, "");
+    }
+
+    public void setCategoryIconSpec(String catName, String spec) {
+        if (catName == null || catName.isEmpty()) return;
+        SharedPreferences.Editor ed = prefs.edit();
+        if (spec == null || spec.trim().isEmpty()) {
+            ed.remove("cat_icon_" + catName);
+        } else {
+            ed.putString("cat_icon_" + catName, spec.trim());
+        }
+        ed.apply();
+    }
     public int getGridCols() { return clamp(prefs.getInt(K_GRID_COLS, DEFAULT_GRID_COLS), 0, 6); }
     public int getSortMode() { return clamp(prefs.getInt(K_SORT_MODE, SORT_NAME), 0, 3); }
     public boolean isHideEmptyCats() { return prefs.getBoolean(K_HIDE_EMPTY_CATS, DEFAULT_HIDE_EMPTY_CATS); }
@@ -195,7 +219,7 @@ public class PrefsStore {
     }
 
     public void saveAppearance(boolean glassOn, int frost, int bgAlpha, boolean wallpaperBg, int blurRadius,
-                               boolean hideNames, boolean hideTabCounts, int themeMode,
+                               boolean hideNames, boolean hideTabCounts, int tabDisplayMode, int themeMode,
                                int gridCols, boolean hideEmptyCats) {
         prefs.edit()
                 .putBoolean(K_GLASS_ON, glassOn)
@@ -205,6 +229,7 @@ public class PrefsStore {
                 .putInt(K_BLUR_RADIUS, clamp(blurRadius, 0, 120))
                 .putBoolean(K_HIDE_NAMES, hideNames)
                 .putBoolean(K_HIDE_TAB_COUNTS, hideTabCounts)
+                .putInt(K_TAB_DISPLAY_MODE, clamp(tabDisplayMode, 0, 2))
                 .putInt(K_THEME_MODE, clamp(themeMode, 0, 2))
                 .putInt(K_GRID_COLS, clamp(gridCols, 0, 6))
                 .putBoolean(K_HIDE_EMPTY_CATS, hideEmptyCats)
@@ -214,7 +239,9 @@ public class PrefsStore {
     public void resetAppearanceToDefault() {
         saveAppearance(DEFAULT_GLASS_ON, DEFAULT_GLASS_FROST, DEFAULT_BG_ALPHA,
                 DEFAULT_WALLPAPER_BG, DEFAULT_BLUR_RADIUS, DEFAULT_HIDE_NAMES,
-                DEFAULT_HIDE_TAB_COUNTS, DEFAULT_THEME_MODE, DEFAULT_GRID_COLS, DEFAULT_HIDE_EMPTY_CATS);
+                DEFAULT_HIDE_TAB_COUNTS, DEFAULT_TAB_DISPLAY_MODE, DEFAULT_THEME_MODE,
+                DEFAULT_GRID_COLS, DEFAULT_HIDE_EMPTY_CATS);
+        setAppCardAlpha(DEFAULT_APP_CARD_ALPHA);
     }
 
     // ---- AI Config ----
@@ -724,6 +751,8 @@ public class PrefsStore {
             settings.put(K_BLUR_RADIUS, getBlurRadius());
             settings.put(K_HIDE_NAMES, isHideNames());
             settings.put(K_HIDE_TAB_COUNTS, isHideTabCounts());
+            settings.put(K_TAB_DISPLAY_MODE, getTabDisplayMode());
+            settings.put(K_APP_CARD_ALPHA, getAppCardAlpha());
             settings.put(K_THEME_MODE, getThemeMode());
             settings.put(K_GRID_COLS, getGridCols());
             settings.put(K_SORT_MODE, getSortMode());
@@ -751,15 +780,24 @@ public class PrefsStore {
 
             JSONObject cats = new JSONObject();
             JSONObject aiCats = new JSONObject();
+            JSONObject catIcons = new JSONObject();
             for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
                 String k = e.getKey();
                 if (!(e.getValue() instanceof String)) continue;
                 String v = (String) e.getValue();
-                if (k.startsWith("tags_") || k.startsWith("cat_")) cats.put(k, v);
-                else if (k.startsWith("ai_cat_") || k.startsWith("ai_tags_")) aiCats.put(k, v);
+                if (k.startsWith("tags_") || k.startsWith("cat_")) {
+                    if (k.startsWith("cat_icon_")) {
+                        if (v.startsWith(CategoryIcons.PREFIX_VEC)) catIcons.put(k, v);
+                    } else {
+                        cats.put(k, v);
+                    }
+                } else if (k.startsWith("ai_cat_") || k.startsWith("ai_tags_")) {
+                    aiCats.put(k, v);
+                }
             }
             root.put("manual_tags", cats);
             root.put("ai_cats", aiCats);
+            root.put("cat_icons", catIcons);
             return root.toString(2);
         } catch (Exception e) {
             return "{}";
@@ -779,6 +817,8 @@ public class PrefsStore {
                 if (s.has(K_BLUR_RADIUS)) ed.putInt(K_BLUR_RADIUS, clamp(s.optInt(K_BLUR_RADIUS), 0, 120));
                 if (s.has(K_HIDE_NAMES)) ed.putBoolean(K_HIDE_NAMES, s.optBoolean(K_HIDE_NAMES));
                 if (s.has(K_HIDE_TAB_COUNTS)) ed.putBoolean(K_HIDE_TAB_COUNTS, s.optBoolean(K_HIDE_TAB_COUNTS));
+                if (s.has(K_TAB_DISPLAY_MODE)) ed.putInt(K_TAB_DISPLAY_MODE, clamp(s.optInt(K_TAB_DISPLAY_MODE), 0, 2));
+                if (s.has(K_APP_CARD_ALPHA)) ed.putInt(K_APP_CARD_ALPHA, clamp(s.optInt(K_APP_CARD_ALPHA), 0, 100));
                 if (s.has(K_THEME_MODE)) ed.putInt(K_THEME_MODE, clamp(s.optInt(K_THEME_MODE), 0, 2));
                 if (s.has(K_GRID_COLS)) ed.putInt(K_GRID_COLS, clamp(s.optInt(K_GRID_COLS), 0, 6));
                 if (s.has(K_SORT_MODE)) ed.putInt(K_SORT_MODE, clamp(s.optInt(K_SORT_MODE), 0, 3));
@@ -806,6 +846,7 @@ public class PrefsStore {
             putStringSetFromArray(ed, K_HIDDEN_PKGS, root.optJSONArray("hidden_pkgs"));
             putStringsFromObj(ed, root.optJSONObject("manual_tags"));
             putStringsFromObj(ed, root.optJSONObject("ai_cats"));
+            putStringsFromObj(ed, root.optJSONObject("cat_icons"));
             ed.apply();
             return true;
         } catch (Exception e) {
