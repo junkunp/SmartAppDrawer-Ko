@@ -47,7 +47,21 @@ public final class IconPackHelper {
             "com.novalauncher.THEME",
             "com.anddoes.launcher.THEME",
             "com.teslacoilsw.launcher.THEME",
-            "com.gau.go.launcherex.theme"
+            "com.gau.go.launcherex.theme",
+            "com.dlto.atom.launcher.THEME",
+            "com.smartlauncher.THEME",
+            "ginlemon.iconpack",
+            "ch.deletescape.lawnchair.ICONPACK",
+            "com.sonymobile.home.ICON_PACK",
+            "com.lge.launcher2.theme",
+            "net.oneplus.launcher.icons.ACTION_PICK_ICON"
+    };
+
+    private static final String[] THEME_CATEGORIES = {
+            "com.anddoes.launcher.THEME",
+            "com.novalauncher.THEME",
+            "com.teslacoilsw.launcher.THEME",
+            "org.adw.launcher.icons.ACTION_PICK_ICON"
     };
 
     private final Context ctx;
@@ -55,6 +69,7 @@ public final class IconPackHelper {
     private Resources packRes;
     private final Map<String, String> componentMap = new HashMap<>();
     private final Map<String, String> packageMap = new HashMap<>();
+    private final Map<String, String> calendarMap = new HashMap<>();
     private final List<String> iconBacks = new ArrayList<>();
     private String iconMask = "";
     private String iconUpon = "";
@@ -66,6 +81,7 @@ public final class IconPackHelper {
 
     public static List<IconPackInfo> scanInstalledIconPacks(Context ctx) {
         PackageManager pm = ctx.getPackageManager();
+        String selfPkg = ctx.getPackageName();
         Map<String, IconPackInfo> found = new LinkedHashMap<>();
         for (String action : THEME_ACTIONS) {
             try {
@@ -73,13 +89,32 @@ public final class IconPackHelper {
                 for (ResolveInfo ri : list) {
                     if (ri.activityInfo == null) continue;
                     String pkg = ri.activityInfo.packageName;
-                    if (pkg == null || found.containsKey(pkg)) continue;
+                    if (pkg == null || pkg.equals(selfPkg) || found.containsKey(pkg)) continue;
+                    CharSequence lbl = ri.loadLabel(pm);
+                    found.put(pkg, new IconPackInfo(pkg, lbl != null ? lbl.toString() : pkg));
+                }
+            } catch (Throwable ignored) {}
+        }
+        for (String cat : THEME_CATEGORIES) {
+            try {
+                Intent i = new Intent(Intent.ACTION_MAIN);
+                i.addCategory(cat);
+                List<ResolveInfo> list = pm.queryIntentActivities(i, 0);
+                for (ResolveInfo ri : list) {
+                    if (ri.activityInfo == null) continue;
+                    String pkg = ri.activityInfo.packageName;
+                    if (pkg == null || pkg.equals(selfPkg) || found.containsKey(pkg)) continue;
                     CharSequence lbl = ri.loadLabel(pm);
                     found.put(pkg, new IconPackInfo(pkg, lbl != null ? lbl.toString() : pkg));
                 }
             } catch (Throwable ignored) {}
         }
         return new ArrayList<>(found.values());
+    }
+
+    public synchronized int getThemedCount(String pkg) {
+        ensureLoaded(pkg);
+        return componentMap.size();
     }
 
     public synchronized void ensureLoaded(String pkg) {
@@ -89,6 +124,7 @@ public final class IconPackHelper {
         packRes = null;
         componentMap.clear();
         packageMap.clear();
+        calendarMap.clear();
         iconBacks.clear();
         iconMask = "";
         iconUpon = "";
@@ -103,7 +139,7 @@ public final class IconPackHelper {
                 try (XmlResourceParser xrp = packRes.getXml(xmlId)) {
                     parseAppFilter(xrp);
                 }
-                return;
+                if (!componentMap.isEmpty() || !iconBacks.isEmpty() || !iconMask.isEmpty()) return;
             }
             try (InputStream is = packRes.getAssets().open("appfilter.xml")) {
                 XmlPullParserFactory f = XmlPullParserFactory.newInstance();
@@ -137,6 +173,22 @@ public final class IconPackHelper {
                             }
                         }
                     }
+                } else if ("calendar".equals(tag)) {
+                    String comp = parser.getAttributeValue(null, "component");
+                    String prefix = parser.getAttributeValue(null, "prefix");
+                    if (comp != null && prefix != null && !prefix.isEmpty()) {
+                        String norm = normalizeComponent(comp);
+                        if (!norm.isEmpty()) {
+                            calendarMap.put(norm, prefix);
+                            int slash = norm.indexOf('/');
+                            if (slash > 0) {
+                                String pkgOnly = norm.substring(0, slash);
+                                if (!calendarMap.containsKey(pkgOnly)) {
+                                    calendarMap.put(pkgOnly, prefix);
+                                }
+                            }
+                        }
+                    }
                 } else if ("iconback".equals(tag)) {
                     for (int i = 0; i < parser.getAttributeCount(); i++) {
                         String v = parser.getAttributeValue(i);
@@ -154,7 +206,7 @@ public final class IconPackHelper {
                     String v = parser.getAttributeValue(null, "factor");
                     if (v != null) {
                         try {
-                            iconScale = Math.max(0.4f, Math.min(1.2f, Float.parseFloat(v)));
+                            iconScale = Math.max(0.4f, Math.min(1.25f, Float.parseFloat(v)));
                         } catch (NumberFormatException ignored) {}
                     }
                 }
@@ -177,6 +229,26 @@ public final class IconPackHelper {
         if (packRes == null) return null;
 
         String drawName = null;
+        String appPkgLow = appPkg.toLowerCase(Locale.ROOT);
+
+        // Dynamic calendar icon support (prefix + day of month)
+        if (!calendarMap.isEmpty()) {
+            String calPrefix = null;
+            if (activityName != null && !activityName.isEmpty()) {
+                String fullCls = activityName.startsWith(".") ? (appPkg + activityName) : activityName;
+                calPrefix = calendarMap.get((appPkg + "/" + fullCls).toLowerCase(Locale.ROOT));
+                if (calPrefix == null) {
+                    calPrefix = calendarMap.get((appPkg + "/" + activityName).toLowerCase(Locale.ROOT));
+                }
+            }
+            if (calPrefix == null) calPrefix = calendarMap.get(appPkgLow);
+            if (calPrefix != null) {
+                int day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH);
+                Drawable calD = loadPackDrawable(calPrefix + day);
+                if (calD != null) return calD;
+            }
+        }
+
         if (activityName != null && !activityName.isEmpty()) {
             String fullCls = activityName.startsWith(".") ? (appPkg + activityName) : activityName;
             drawName = componentMap.get((appPkg + "/" + fullCls).toLowerCase(Locale.ROOT));
@@ -185,23 +257,14 @@ public final class IconPackHelper {
             }
         }
         if (drawName == null) {
-            drawName = packageMap.get(appPkg.toLowerCase(Locale.ROOT));
+            drawName = packageMap.get(appPkgLow);
         }
         if (drawName == null) return null;
 
-        int resId = packRes.getIdentifier(drawName, "drawable", loadedPkg);
-        if (resId == 0) return null;
-        try {
-            return packRes.getDrawable(resId, null);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        return loadPackDrawable(drawName);
     }
 
-    /**
-     * Applies iconback / iconmask / iconupon / scale from the active icon pack to an unthemed app bitmap.
-     */
-    public synchronized Bitmap applyFallbackMask(String iconPackPkg, Bitmap rawBmp, int sizePx) {
+    public synchronized Bitmap applyFallbackMask(String iconPackPkg, String appPkg, Bitmap rawBmp, int sizePx) {
         if (rawBmp == null || iconPackPkg == null || iconPackPkg.isEmpty()) return rawBmp;
         ensureLoaded(iconPackPkg);
         if (packRes == null || (iconBacks.isEmpty() && iconMask.isEmpty() && iconUpon.isEmpty())) {
@@ -213,8 +276,8 @@ public final class IconPackHelper {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
             if (!iconBacks.isEmpty()) {
-                int idx = Math.abs(rawBmp.hashCode()) % iconBacks.size();
-                Drawable back = loadPackDrawable(iconBacks.get(idx));
+                int hash = (appPkg != null ? appPkg.hashCode() : rawBmp.hashCode()) & 0x7FFFFFFF;
+                Drawable back = loadPackDrawable(iconBacks.get(hash % iconBacks.size()));
                 if (back != null) {
                     back.setBounds(0, 0, sizePx, sizePx);
                     back.draw(c);
@@ -260,6 +323,7 @@ public final class IconPackHelper {
     private Drawable loadPackDrawable(String name) {
         if (packRes == null || name == null || name.isEmpty()) return null;
         int id = packRes.getIdentifier(name, "drawable", loadedPkg);
+        if (id == 0) id = packRes.getIdentifier(name, "mipmap", loadedPkg);
         if (id == 0) return null;
         try {
             return packRes.getDrawable(id, null);
