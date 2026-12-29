@@ -172,26 +172,34 @@ public class AppRepository {
         if (cached != null) return cached;
         if (missingIcons.containsKey(pkg)) return null;
         try {
+            String packPkg = prefs.getAppIconPack();
             Drawable d = null;
-            try {
-                LauncherApps la = (LauncherApps) ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE);
-                if (la != null) {
-                    List<LauncherActivityInfo> acts = la.getActivityList(pkg, Process.myUserHandle());
-                    if (acts != null && !acts.isEmpty()) {
-                        LauncherActivityInfo chosen = acts.get(0);
-                        if (activityName != null && !activityName.isEmpty()) {
-                            for (LauncherActivityInfo info : acts) {
-                                if (info.getComponentName() != null
-                                        && activityName.equals(info.getComponentName().getClassName())) {
-                                    chosen = info;
-                                    break;
+            boolean fromPack = false;
+            if (!packPkg.isEmpty()) {
+                d = iconPackHelper.loadIcon(packPkg, pkg, activityName);
+                fromPack = (d != null);
+            }
+            if (d == null) {
+                try {
+                    LauncherApps la = (LauncherApps) ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+                    if (la != null) {
+                        List<LauncherActivityInfo> acts = la.getActivityList(pkg, Process.myUserHandle());
+                        if (acts != null && !acts.isEmpty()) {
+                            LauncherActivityInfo chosen = acts.get(0);
+                            if (activityName != null && !activityName.isEmpty()) {
+                                for (LauncherActivityInfo info : acts) {
+                                    if (info.getComponentName() != null
+                                            && activityName.equals(info.getComponentName().getClassName())) {
+                                        chosen = info;
+                                        break;
+                                    }
                                 }
                             }
+                            d = chosen.getIcon(0);
                         }
-                        d = chosen.getIcon(0);
                     }
-                }
-            } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
             PackageManager pm = ctx.getPackageManager();
             if (d == null && activityName != null && !activityName.isEmpty()) {
                 try {
@@ -203,6 +211,9 @@ public class AppRepository {
             }
             Bitmap bmp = drawableToBitmap(d, ICON_PX);
             if (bmp != null) {
+                if (!packPkg.isEmpty() && !fromPack) {
+                    bmp = iconPackHelper.applyFallbackMask(packPkg, pkg, bmp, ICON_PX);
+                }
                 iconLru.put(pkg, bmp);
                 return bmp;
             }
