@@ -63,6 +63,8 @@ final class DialogsController {
         void enterMultiSelect(AppItem initial);
         void triggerAiClassify();
         void runLocalRuleReclassify();
+        void requestPickCategoryIcon(String catName);
+        void clearIconCache();
     }
 
     private final MainActivity activity;
@@ -206,6 +208,20 @@ final class DialogsController {
         hideTabCountsSw.setChecked(prefs.isHideTabCounts());
         root.addView(hideTabCountsSw);
 
+        root.addView(subLabel("分类栏显示样式"));
+        Spinner tabDisplaySpinner = new Spinner(activity);
+        tabDisplaySpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"仅文字（默认）", "图标 + 文字", "纯图标极简模式"}));
+        tabDisplaySpinner.setSelection(prefs.getTabDisplayMode());
+        root.addView(tabDisplaySpinner);
+
+        TextView appCardAlphaLbl = subLabel("应用卡片不透明度 " + prefs.getAppCardAlpha() + "%（0%=无卡片平铺 · 68%=半透明 · 100%=纯白卡片）");
+        root.addView(appCardAlphaLbl);
+        SeekBar appCardAlphaBar = new SeekBar(activity);
+        appCardAlphaBar.setMax(100);
+        appCardAlphaBar.setProgress(prefs.getAppCardAlpha());
+        root.addView(appCardAlphaBar);
+
         Switch hideEmptySw = new Switch(activity);
         hideEmptySw.setText("隐藏空分类（推荐，搭配细分分类更清爽）");
         hideEmptySw.setTextColor(th.colorText);
@@ -237,6 +253,8 @@ final class DialogsController {
             int b = blurBar.getProgress();
             boolean hn = hideNamesSw.isChecked();
             boolean htc = hideTabCountsSw.isChecked();
+            int tdm = tabDisplaySpinner.getSelectedItemPosition();
+            int aca = appCardAlphaBar.getProgress();
             boolean he = hideEmptySw.isChecked();
             int colPos = colsSpinner.getSelectedItemPosition();
 
@@ -247,6 +265,8 @@ final class DialogsController {
                     && b == PrefsStore.DEFAULT_BLUR_RADIUS
                     && hn == PrefsStore.DEFAULT_HIDE_NAMES
                     && htc == PrefsStore.DEFAULT_HIDE_TAB_COUNTS
+                    && tdm == PrefsStore.DEFAULT_TAB_DISPLAY_MODE
+                    && aca == PrefsStore.DEFAULT_APP_CARD_ALPHA
                     && he == PrefsStore.DEFAULT_HIDE_EMPTY_CATS
                     && colPos == 0;
             boolean isWall = g && f == 54 && ba == 58 && w && b == 48 && !hn && !htc && he && colPos == 0;
@@ -268,6 +288,14 @@ final class DialogsController {
         frostBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
                 frostLbl.setText("卡片磨砂透明度 " + p + "%（默认 " + PrefsStore.DEFAULT_GLASS_FROST + "%）");
+                refreshVisualPresetState.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        appCardAlphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                appCardAlphaLbl.setText("应用卡片不透明度 " + p + "%（0%=无卡片平铺 · 68%=半透明 · 100%=纯白卡片）");
                 refreshVisualPresetState.run();
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
@@ -297,22 +325,26 @@ final class DialogsController {
         hideNamesSw.setOnCheckedChangeListener((btn, c) -> refreshVisualPresetState.run());
         hideTabCountsSw.setOnCheckedChangeListener((btn, c) -> refreshVisualPresetState.run());
         hideEmptySw.setOnCheckedChangeListener((btn, c) -> refreshVisualPresetState.run());
-        colsSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        AdapterView.OnItemSelectedListener visualSpinListener = new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
                 refreshVisualPresetState.run();
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
+        };
+        colsSpinner.setOnItemSelectedListener(visualSpinListener);
+        tabDisplaySpinner.setOnItemSelectedListener(visualSpinListener);
 
         Runnable applyBestPreset = () -> {
             themeSpinner.setSelection(PrefsStore.DEFAULT_THEME_MODE);
             glassSw.setChecked(PrefsStore.DEFAULT_GLASS_ON);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
+            appCardAlphaBar.setProgress(PrefsStore.DEFAULT_APP_CARD_ALPHA);
             bgAlphaBar.setProgress(PrefsStore.DEFAULT_BG_ALPHA);
             wallpaperSw.setChecked(PrefsStore.DEFAULT_WALLPAPER_BG);
             blurBar.setProgress(PrefsStore.DEFAULT_BLUR_RADIUS);
             hideNamesSw.setChecked(PrefsStore.DEFAULT_HIDE_NAMES);
             hideTabCountsSw.setChecked(PrefsStore.DEFAULT_HIDE_TAB_COUNTS);
+            tabDisplaySpinner.setSelection(PrefsStore.DEFAULT_TAB_DISPLAY_MODE);
             hideEmptySw.setChecked(PrefsStore.DEFAULT_HIDE_EMPTY_CATS);
             colsSpinner.setSelection(0);
             refreshVisualPresetState.run();
@@ -681,9 +713,11 @@ final class DialogsController {
                             blurBar.getProgress(),
                             hideNamesSw.isChecked(),
                             hideTabCountsSw.isChecked(),
+                            tabDisplaySpinner.getSelectedItemPosition(),
                             themeSpinner.getSelectedItemPosition(),
                             cols,
                             hideEmptySw.isChecked());
+                    prefs.setAppCardAlpha(appCardAlphaBar.getProgress());
                     prefs.saveAiConfig(
                             provSpinner.getSelectedItemPosition(),
                             baseEt.getText().toString(),
@@ -1335,6 +1369,7 @@ final class DialogsController {
             if (!a.hidden && a.hasCategory(cat)) count++;
         }
         List<String> opts = new ArrayList<>();
+        opts.add("设置分类图标（内置 / 相册图片）");
         if (count > 0) opts.add("用 AI 细分重排此分类（" + count + " 个）");
         if (!RuleEngine.CAT_OTHER.equals(cat)) {
             opts.add("一键删除分类（重复项仅移除标签，其余归「其他」）");
@@ -1347,7 +1382,9 @@ final class DialogsController {
         builder().setTitle("管理「" + cat + "」（" + count + "）")
                 .setItems(opts.toArray(new String[0]), (d, which) -> {
                     String pick = opts.get(which);
-                    if (pick.startsWith("用 AI 细分重排")) {
+                    if (pick.startsWith("设置分类图标")) {
+                        showCategoryIconPicker(cat);
+                    } else if (pick.startsWith("用 AI 细分重排")) {
                         activity.startAiClassifyForCategory(cat);
                     } else if (pick.startsWith("一键删除分类")) {
                         int n = prefs.dissolveCategory(cat, host.getRepo().getRuleEngine(), host.getAllApps());
@@ -1398,6 +1435,121 @@ final class DialogsController {
                     }
                 })
                 .setNegativeButton("返回", (d, w) -> showCategoryManager())
+                .show();
+    }
+
+    void showCategoryIconPicker(String catName) {
+        ThemeUtils th = host.getThemeUtils();
+        PrefsStore prefs = host.getPrefs();
+        LinearLayout box = dialogContainer();
+
+        String curSpec = prefs.getCategoryIconSpec(catName);
+        String activeVec = curSpec.startsWith(CategoryIcons.PREFIX_VEC)
+                ? curSpec.substring(CategoryIcons.PREFIX_VEC.length())
+                : (curSpec.isEmpty() ? CategoryIcons.defaultVecForCategory(catName) : "");
+
+        // Current preview row
+        LinearLayout prevRow = new LinearLayout(activity);
+        prevRow.setOrientation(LinearLayout.HORIZONTAL);
+        prevRow.setGravity(Gravity.CENTER_VERTICAL);
+        prevRow.setPadding(0, 0, 0, th.dp(activity, 10));
+        android.widget.ImageView prevIv = new android.widget.ImageView(activity);
+        prevIv.setImageDrawable(CategoryIcons.loadDrawable(activity, curSpec, catName, th.colorAccent));
+        prevRow.addView(prevIv, new LinearLayout.LayoutParams(th.dp(activity, 36), th.dp(activity, 36)));
+        TextView prevTxt = new TextView(activity);
+        prevTxt.setText("当前「" + catName + "」图标（轻点下方图标即可更换）");
+        prevTxt.setTextSize(13f);
+        prevTxt.setTextColor(th.colorSub);
+        prevTxt.setPadding(th.dp(activity, 12), 0, 0, 0);
+        prevRow.addView(prevTxt, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(prevRow);
+
+        final AlertDialog[] dlgRef = new AlertDialog[1];
+
+        // 4-column built-in vector icon grid
+        int cols = 4;
+        int total = CategoryIcons.BUILTIN_NAMES.length;
+        for (int r = 0; r < total; r += cols) {
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rLp.bottomMargin = th.dp(activity, 6);
+
+            for (int c = 0; c < cols; c++) {
+                int idx = r + c;
+                if (idx >= total) {
+                    row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+                    continue;
+                }
+                final String vecName = CategoryIcons.BUILTIN_NAMES[idx];
+                final String label = CategoryIcons.BUILTIN_LABELS[idx];
+                boolean isSel = vecName.equals(activeVec);
+
+                LinearLayout tile = new LinearLayout(activity);
+                tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setGravity(Gravity.CENTER);
+                tile.setPadding(th.dp(activity, 4), th.dp(activity, 8), th.dp(activity, 4), th.dp(activity, 8));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(th.dp(activity, 12f));
+                if (isSel) {
+                    bg.setColor(Color.argb(th.night ? 70 : 28, 26, 115, 232));
+                    bg.setStroke(Math.max(1, th.dp(activity, 1.5f)), th.colorAccent);
+                } else {
+                    bg.setColor(th.night ? Color.argb(26, 255, 255, 255) : Color.argb(12, 15, 23, 42));
+                }
+                tile.setBackground(bg);
+
+                android.widget.ImageView iv = new android.widget.ImageView(activity);
+                iv.setImageDrawable(CategoryIcons.loadDrawable(
+                        activity, CategoryIcons.PREFIX_VEC + vecName, catName,
+                        isSel ? th.colorAccent : th.colorText));
+                tile.addView(iv, new LinearLayout.LayoutParams(th.dp(activity, 24), th.dp(activity, 24)));
+
+                TextView tv = new TextView(activity);
+                tv.setText(label);
+                tv.setTextSize(10.5f);
+                tv.setSingleLine(true);
+                tv.setGravity(Gravity.CENTER);
+                tv.setTextColor(isSel ? th.colorAccent : th.colorSub);
+                LinearLayout.LayoutParams tvLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                tvLp.topMargin = th.dp(activity, 4);
+                tile.addView(tv, tvLp);
+
+                tile.setOnClickListener(v -> {
+                    prefs.setCategoryIconSpec(catName, CategoryIcons.PREFIX_VEC + vecName);
+                    if (prefs.getTabDisplayMode() == 0) {
+                        prefs.setTabDisplayMode(1);
+                    }
+                    host.onDataChanged(false);
+                    toast("已将「" + catName + "」设为" + label);
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                });
+
+                LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                if (c < cols - 1) tLp.rightMargin = th.dp(activity, 6);
+                row.addView(tile, tLp);
+            }
+            box.addView(row, rLp);
+        }
+
+        ScrollView sv = new ScrollView(activity);
+        sv.addView(box);
+        dlgRef[0] = builder().setTitle("设置「" + catName + "」图标")
+                .setView(sv)
+                .setPositiveButton("从相册选图", (d, w) -> {
+                    if (prefs.getTabDisplayMode() == 0) {
+                        prefs.setTabDisplayMode(1);
+                    }
+                    host.requestPickCategoryIcon(catName);
+                })
+                .setNeutralButton("恢复默认", (d, w) -> {
+                    prefs.setCategoryIconSpec(catName, "");
+                    host.onDataChanged(false);
+                    toast("已恢复「" + catName + "」默认图标");
+                })
+                .setNegativeButton("关闭", null)
                 .show();
     }
 
