@@ -147,6 +147,60 @@ public class RuleEngine {
         return new ArrayList<>(defaultCategories);
     }
 
+    public int getCategoryCount() {
+        return defaultCategories.size();
+    }
+
+    public int getExceptionCount() {
+        return exceptions.size();
+    }
+
+    public int getTokenCount() {
+        int total = 0;
+        for (List<Token> list : rules.values()) {
+            total += list.size();
+        }
+        return total;
+    }
+
+    /**
+     * Validates candidate remote rule JSON before saving/activating it.
+     * Prevents captive-portal HTML, truncated payloads, or bad regexes from replacing built-in rules.
+     */
+    public static boolean isValidRulesJson(String jsonText) {
+        if (jsonText == null) return false;
+        int bytes = jsonText.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        if (bytes < 1024 || bytes > 512 * 1024) return false;
+        try {
+            JSONObject root = new JSONObject(jsonText);
+            JSONArray cats = root.optJSONArray("categories");
+            JSONArray exc = root.optJSONArray("exceptions");
+            JSONObject ruleObj = root.optJSONObject("rules");
+            if (cats == null || cats.length() < 5) return false;
+            if (exc == null || exc.length() < 10) return false;
+            if (ruleObj == null || ruleObj.length() < 5) return false;
+            // Verify every regex token compiles cleanly
+            JSONArray keys = ruleObj.names();
+            if (keys != null) {
+                for (int i = 0; i < keys.length(); i++) {
+                    String cat = keys.optString(i, "");
+                    if (!isValidCategory(cat)) return false;
+                    JSONArray arr = ruleObj.optJSONArray(cat);
+                    if (arr == null) return false;
+                    for (int j = 0; j < arr.length(); j++) {
+                        String raw = arr.optString(j, "").trim();
+                        if (raw.startsWith("re:")) {
+                            Pattern.compile(raw.substring(3), Pattern.CASE_INSENSITIVE);
+                        }
+                    }
+                }
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public ExceptionRule matchException(String label, String pkg) {
         String safeLabel = label == null ? "" : label;
         String safePkg = pkg == null ? "" : pkg;
