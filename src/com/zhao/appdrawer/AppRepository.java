@@ -39,9 +39,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class AppRepository {
     private static final int ICON_PX = 144; // crisp on xxxhdpi yet compact in RAM
+    private static final String REMOTE_RULES_FILE = "remote_rules.json";
 
     private final Context ctx;
-    private final RuleEngine ruleEngine;
+    private volatile RuleEngine ruleEngine;
     private final PrefsStore prefs;
     private final IconPackHelper iconPackHelper;
     private final LruCache<String, Bitmap> iconLru;
@@ -51,7 +52,7 @@ public class AppRepository {
         this.ctx = ctx.getApplicationContext();
         this.prefs = prefs;
         this.iconPackHelper = new IconPackHelper(this.ctx);
-        this.ruleEngine = RuleEngine.fromJson(readAsset("default_rules.json"));
+        this.ruleEngine = loadBestRuleEngine();
         int maxKb = (int) (Runtime.getRuntime().maxMemory() / 1024L);
         int cacheKb = Math.min(16 * 1024, Math.max(4 * 1024, maxKb / 10));
         this.iconLru = new LruCache<String, Bitmap>(cacheKb) {
@@ -63,6 +64,93 @@ public class AppRepository {
     }
 
     public RuleEngine getRuleEngine() { return ruleEngine; }
+
+    public boolean isUsingRemoteRules() {
+        java.io.File f = new java.io.File(ctx.getFilesDir(), REMOTE_RULES_FILE);
+        return f.exists() && f.length() >= 1024;
+    }
+
+    private RuleEngine loadBestRuleEngine() {
+        java.io.File remoteFile = new java.io.File(ctx.getFilesDir(), REMOTE_RULES_FILE);
+        if (remoteFile.exists() && remoteFile.length() >= 1024 && remoteFile.length() <= 512 * 1024) {
+            String remoteJson = readFileUtf8(remoteFile);
+            if (RuleEngine.isValidRulesJson(remoteJson)) {
+                return RuleEngine.fromJson(remoteJson);
+            }
+        }
+        return RuleEngine.fromJson(readAsset("default_rules.json"));
+    }
+
+    public synchronized boolean applyRemoteRulesJson(String jsonText, String sha256, String sourceLabel) {
+        if (!RuleEngine.isValidRulesJson(jsonText)) return false;
+        java.io.File dir = ctx.getFilesDir();
+        java.io.File tmp = new java.io.File(dir, REMOTE_RULES_FILE + ".tmp");
+        java.io.File target = new java.io.File(dir, REMOTE_RULES_FILE);
+        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(tmp)) {
+            fos.write(jsonText.getBytes(StandardCharsets.UTF_8));
+            fos.flush();
+            fos.getFD().sync();
+        } catch (Exception e) {
+            tmp.delete();
+            return false;
+        }
+        if (target.exists() && !target.delete()) {
+            tmp.delete();
+            return false;
+        }
+        if (!tmp.renameTo(target)) {
+            tmp.delete();
+            return false;
+        }
+        this.ruleEngine = RuleEngine.fromJson(jsonText);
+        prefs.saveRemoteRulesMeta(System.currentTimeMillis(), sha256, sourceLabel);
+        return true;
+    }
+
+    public synchronized void resetToBuiltinRules() {
+        java.io.File remoteFile = new java.io.File(ctx.getFilesDir(), REMOTE_RULES_FILE);
+        if (remoteFile.exists()) {
+            remoteFile.delete();
+        }
+        prefs.clearRemoteRulesMeta();
+        this.ruleEngine = RuleEngine.fromJson(readAsset("default_rules.json"));
+    }
+
+    public String getActiveRulesSha256() {
+        if (isUsingRemoteRules()) {
+            String saved = prefs.getRemoteRulesSha();
+            if (!saved.isEmpty()) return saved;
+        }
+        return sha256Hex(readAsset("default_rules.json"));
+    }
+
+    public static String sha256Hex(String text) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] dig = md.digest((text == null ? "" : text).getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(dig.length * 2);
+            for (byte b : dig) {
+                sb.append(String.format(Locale.ROOT, "%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String readFileUtf8(java.io.File file) {
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(file);
+             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = fis.read(buf)) != -1) {
+                bos.write(buf, 0, n);
+            }
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
     public List<AppItem> scanApps() {
         PackageManager pm = ctx.getPackageManager();
