@@ -104,6 +104,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private boolean multiSelectMode;
     private boolean initialLoadDone;
     private String pendingIconCatName;
+    private String lastWindowStyleKey = "";
+    private boolean crossWindowBlurActive = true;
+    private Object blurListenerObj;
 
     // UI references for in-place styling without destroying scroll/focus state
     private ClearRootLayout root;
@@ -148,6 +151,22 @@ public class MainActivity extends Activity implements DialogsController.Host {
         iconExecutor = Executors.newFixedThreadPool(3);
 
         buildUi();
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                java.util.function.Consumer<Boolean> listener = enabled -> {
+                    boolean active = Boolean.TRUE.equals(enabled);
+                    if (crossWindowBlurActive != active) {
+                        crossWindowBlurActive = active;
+                        if (isAlive()) {
+                            syncWindowStyle(true);
+                        }
+                    }
+                };
+                blurListenerObj = listener;
+                getWindowManager().addCrossWindowBlurEnabledListener(getMainExecutor(), listener);
+                crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
+            } catch (Throwable ignored) {}
+        }
         applyThemeAndStylesInPlace();
         registerPkgReceiver();
 
@@ -167,13 +186,21 @@ public class MainActivity extends Activity implements DialogsController.Host {
     }
 
     @Override
+    public void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (prefs != null && prefs.isWallpaperBg() && prefs.getBlurRadius() > 0 && Build.VERSION.SDK_INT >= 31) {
+            try {
+                crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
+                int effBlur = crossWindowBlurActive ? prefs.getBlurRadius() : 0;
+                getWindow().setBackgroundBlurRadius(effBlur);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
-        if (prefs.isWallpaperBg() || prefs.getBgAlpha() < 100) {
-            Drawable bg = theme.applyWindowStyle(this, root, prefs.isGlassOn(), prefs.getBgAlpha(),
-                    prefs.isWallpaperBg(), prefs.getBlurRadius());
-            root.setBackdrop(bg, true);
-        }
+        syncWindowStyle(false);
         if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
             toggleEdgeService(true);
         }
@@ -190,8 +217,16 @@ public class MainActivity extends Activity implements DialogsController.Host {
         applyThemeAndStylesInPlace();
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 31 && blurListenerObj != null) {
+            try {
+                getWindowManager().removeCrossWindowBlurEnabledListener(
+                        (java.util.function.Consumer<Boolean>) blurListenerObj);
+            } catch (Throwable ignored) {}
+            blurListenerObj = null;
+        }
         try { unregisterReceiver(pkgReceiver); } catch (Throwable ignored) {}
         if (iconExecutor != null) iconExecutor.shutdownNow();
         aiClient.cancelAsync();
@@ -590,14 +625,27 @@ public class MainActivity extends Activity implements DialogsController.Host {
         return tv;
     }
 
+    private void syncWindowStyle(boolean force) {
+        boolean glass = prefs.isGlassOn();
+        int bgAlpha = prefs.getBgAlpha();
+        boolean wall = prefs.isWallpaperBg();
+        int blur = prefs.getBlurRadius();
+        String key = (theme.night ? "1" : "0") + "|" + (glass ? "1" : "0") + "|"
+                + bgAlpha + "|" + (wall ? "1" : "0") + "|" + blur + "|" + (crossWindowBlurActive ? "1" : "0");
+        if (!force && key.equals(lastWindowStyleKey)) {
+            return;
+        }
+        lastWindowStyleKey = key;
+        boolean translucent = wall || bgAlpha < 100;
+        Drawable bg = theme.applyWindowStyle(this, root, glass, bgAlpha, wall, blur, crossWindowBlurActive);
+        root.setBackdrop(bg, translucent);
+    }
+
     private void applyThemeAndStylesInPlace() {
         theme = new ThemeUtils(this, prefs.getThemeMode());
         boolean glass = prefs.isGlassOn();
         int frost = prefs.getFrost();
-        boolean translucent = prefs.isWallpaperBg() || prefs.getBgAlpha() < 100;
-        Drawable bg = theme.applyWindowStyle(this, root, glass, prefs.getBgAlpha(),
-                prefs.isWallpaperBg(), prefs.getBlurRadius());
-        root.setBackdrop(bg, translucent);
+        syncWindowStyle(true);
         titleView.setTextColor(theme.colorText);
         aiBtn.setBackground(theme.accentGradientPillDrawable(this, 999f, glass));
         moreBtn.setColorFilter(theme.colorText);

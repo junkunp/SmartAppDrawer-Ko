@@ -350,14 +350,18 @@ public final class ThemeUtils {
 
     /**
      * Applies edge-to-edge transparent bars, light/dark system icons, adjustable background opacity,
-     * and ghost-free wallpaper blur.
+     * and flicker-free wallpaper blur.
      *
-     * Returns the single backdrop Drawable to be painted by MainActivity's ClearRootLayout
-     * using PorterDuff.Mode.CLEAR / SRC before children draw, eliminating OEM/ColorOS
-     * triple-buffer scroll ghosting mathematically at ANY opacity (0%..99%).
+     * Idempotent: only updates Window format/flags/background when the state actually changes,
+     * preventing ColorOS from tearing down and re-initializing cross-window blur ~1s after launch.
      */
     public Drawable applyWindowStyle(Activity activity, View root, boolean glassOn, int bgAlphaPct,
                                      boolean wallpaperBg, int blurRadius) {
+        return applyWindowStyle(activity, root, glassOn, bgAlphaPct, wallpaperBg, blurRadius, true);
+    }
+
+    public Drawable applyWindowStyle(Activity activity, View root, boolean glassOn, int bgAlphaPct,
+                                     boolean wallpaperBg, int blurRadius, boolean crossWindowBlurActive) {
         Window window = activity.getWindow();
         if (window == null) return null;
 
@@ -387,24 +391,45 @@ public final class ThemeUtils {
         }
 
         // Always clear FLAG_BLUR_BEHIND to avoid double-blur scroll flicker
-        window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        WindowManager.LayoutParams lp = window.getAttributes();
+        if ((lp.flags & (WindowManager.LayoutParams.FLAG_BLUR_BEHIND | WindowManager.LayoutParams.FLAG_DIM_BEHIND)) != 0) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
 
         boolean needsWallpaperLayer = wallpaperBg || bgAlphaPct < 100;
-        int a = Math.round(Math.max(0, Math.min(100, bgAlphaPct)) * 2.55f);
+        boolean blurSupported = false;
+        if (Build.VERSION.SDK_INT >= 31 && needsWallpaperLayer && wallpaperBg) {
+            try {
+                blurSupported = crossWindowBlurActive
+                        && activity.getWindowManager().isCrossWindowBlurEnabled();
+            } catch (Throwable ignored) {}
+        }
+        int effBlur = (wallpaperBg && blurSupported && blurRadius > 0) ? blurRadius : 0;
+
+        // If wallpaper blur is requested but temporarily disabled by ROM/power-saver,
+        // keep a soft readable veil (>= 74%) instead of flashing raw vivid wallpaper.
+        int effAlphaPct = bgAlphaPct;
+        if (wallpaperBg && blurRadius > 0 && !blurSupported && effAlphaPct < 74) {
+            effAlphaPct = 74;
+        }
+        int a = Math.round(Math.max(0, Math.min(100, effAlphaPct)) * 2.55f);
+
         Drawable backdrop;
         if (needsWallpaperLayer) {
-            window.setFormat(PixelFormat.TRANSLUCENT);
-            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            if (lp.format != PixelFormat.TRANSLUCENT) {
+                window.setFormat(PixelFormat.TRANSLUCENT);
+            }
+            if ((lp.flags & WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) == 0) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            }
             // Keep Window background strictly TRANSPARENT so backdrop is never double-blended
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Drawable curWinBg = window.getDecorView() != null ? window.getDecorView().getBackground() : null;
+            if (!(curWinBg instanceof ColorDrawable) || ((ColorDrawable) curWinBg).getColor() != Color.TRANSPARENT) {
+                window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            }
 
             if (Build.VERSION.SDK_INT >= 31) {
-                boolean blurSupported = false;
-                try {
-                    blurSupported = activity.getWindowManager().isCrossWindowBlurEnabled();
-                } catch (Throwable ignored) {}
-                int effBlur = (wallpaperBg && blurSupported && blurRadius > 0) ? blurRadius : 0;
                 window.setBackgroundBlurRadius(effBlur);
             }
 
@@ -414,20 +439,26 @@ public final class ThemeUtils {
                         : Color.argb(a, 232, 238, 246);
                 backdrop = new ColorDrawable(baseColor);
             } else if (glassOn) {
-                backdrop = ambientBackground(bgAlphaPct);
+                backdrop = ambientBackground(effAlphaPct);
             } else {
                 backdrop = new ColorDrawable(Color.argb(a, Color.red(colorBg), Color.green(colorBg), Color.blue(colorBg)));
             }
         } else {
-            window.setFormat(PixelFormat.OPAQUE);
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            if (lp.format != PixelFormat.OPAQUE) {
+                window.setFormat(PixelFormat.OPAQUE);
+            }
+            if ((lp.flags & WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) != 0) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            }
             if (Build.VERSION.SDK_INT >= 31) {
                 window.setBackgroundBlurRadius(0);
             }
             backdrop = glassOn ? ambientBackground(100) : new ColorDrawable(colorBg);
             window.setBackgroundDrawable(backdrop);
         }
-        root.setBackground(null);
+        if (root.getBackground() != null) {
+            root.setBackground(null);
+        }
         return backdrop;
     }
 
