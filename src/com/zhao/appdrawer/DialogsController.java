@@ -810,6 +810,12 @@ final class DialogsController {
         labels.add("自定义本地关键词规则");
         actions.add(this::showCustomRulesDialog);
 
+        labels.add("同步在线规则词典（手动 · 零后台）");
+        actions.add(() -> RuleEcoHelper.showRuleSyncDialog(activity, host));
+
+        labels.add("贡献我的分类规则（投稿至社区）");
+        actions.add(() -> RuleEcoHelper.showContributeRulesDialog(activity, host));
+
         labels.add("批量多选管理应用");
         actions.add(() -> host.enterMultiSelect(null));
 
@@ -1136,9 +1142,11 @@ final class DialogsController {
                 "极速全局搜索 · 回车直启（2/3）",
                 "随时呼出 & 免费 AI 分类（3/3）"
         };
+        RuleEngine eng = host.getRepo().getRuleEngine();
         final String[] bodies = {
-                "1. 打开即用，无需 Key\n"
-                        + "内置 528 条关键词 + 75 条包名规则，已自动分出外卖、政务社保、购物支付等细分小类。\n\n"
+                "1. 双引擎：免 Key 秒分类 + 可选 AI\n"
+                        + "内置 " + eng.getCategoryCount() + " 个细分分类、" + eng.getExceptionCount() + " 条精准特例、"
+                        + eng.getTokenCount() + " 条关键词/正则，断网也能秒分类；支持在「⋯ 更多」手动同步最新云端词典。\n\n"
                         + "2. 一应用多标签（•• 标记）\n"
                         + "• 长按右侧分类标签：1 秒删除 / 改名 / 合并\n"
                         + "• 长按任意应用图标：手动多标签 / 置顶 / 隐藏",
