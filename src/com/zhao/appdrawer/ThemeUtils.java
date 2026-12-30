@@ -352,14 +352,14 @@ public final class ThemeUtils {
      * Applies edge-to-edge transparent bars, light/dark system icons, adjustable background opacity,
      * and ghost-free wallpaper blur.
      *
-     * Key fix for OEM/ColorOS scroll ghosting: when FLAG_SHOW_WALLPAPER + setBackgroundBlurRadius
-     * is active, draw a SINGLE flat translucent background directly on Window (and null out root's
-     * multi-layer radial background) so DecorView always clears the dirty rect before each frame.
+     * Returns the single backdrop Drawable to be painted by MainActivity's ClearRootLayout
+     * using PorterDuff.Mode.CLEAR / SRC before children draw, eliminating OEM/ColorOS
+     * triple-buffer scroll ghosting mathematically at ANY opacity (0%..99%).
      */
-    public void applyWindowStyle(Activity activity, View root, boolean glassOn, int bgAlphaPct,
-                                 boolean wallpaperBg, int blurRadius) {
+    public Drawable applyWindowStyle(Activity activity, View root, boolean glassOn, int bgAlphaPct,
+                                     boolean wallpaperBg, int blurRadius) {
         Window window = activity.getWindow();
-        if (window == null) return;
+        if (window == null) return null;
 
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false);
@@ -391,12 +391,16 @@ public final class ThemeUtils {
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
 
         boolean needsWallpaperLayer = wallpaperBg || bgAlphaPct < 100;
+        int a = Math.round(Math.max(0, Math.min(100, bgAlphaPct)) * 2.55f);
+        Drawable backdrop;
         if (needsWallpaperLayer) {
             window.setFormat(PixelFormat.TRANSLUCENT);
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            // Keep Window background strictly TRANSPARENT so backdrop is never double-blended
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 
-            boolean blurSupported = false;
             if (Build.VERSION.SDK_INT >= 31) {
+                boolean blurSupported = false;
                 try {
                     blurSupported = activity.getWindowManager().isCrossWindowBlurEnabled();
                 } catch (Throwable ignored) {}
@@ -404,19 +408,15 @@ public final class ThemeUtils {
                 window.setBackgroundBlurRadius(effBlur);
             }
 
-            int a = Math.round(Math.max(0, Math.min(100, bgAlphaPct)) * 2.55f);
             if (wallpaperBg) {
-                // Single translucent gradient/color directly on Window avoids ColorOS radial LayerDrawable scroll ghosting
                 int baseColor = night
                         ? Color.argb(a, 14, 20, 34)
                         : Color.argb(a, 232, 238, 246);
-                window.setBackgroundDrawable(new ColorDrawable(baseColor));
-                root.setBackground(null);
+                backdrop = new ColorDrawable(baseColor);
+            } else if (glassOn) {
+                backdrop = ambientBackground(bgAlphaPct);
             } else {
-                window.setBackgroundDrawable(glassOn
-                        ? ambientBackground(bgAlphaPct)
-                        : new ColorDrawable(Color.argb(a, Color.red(colorBg), Color.green(colorBg), Color.blue(colorBg))));
-                root.setBackground(null);
+                backdrop = new ColorDrawable(Color.argb(a, Color.red(colorBg), Color.green(colorBg), Color.blue(colorBg)));
             }
         } else {
             window.setFormat(PixelFormat.OPAQUE);
@@ -424,13 +424,11 @@ public final class ThemeUtils {
             if (Build.VERSION.SDK_INT >= 31) {
                 window.setBackgroundBlurRadius(0);
             }
-            if (glassOn) {
-                window.setBackgroundDrawable(ambientBackground(100));
-            } else {
-                window.setBackgroundDrawable(new ColorDrawable(colorBg));
-            }
-            root.setBackground(null);
+            backdrop = glassOn ? ambientBackground(100) : new ColorDrawable(colorBg);
+            window.setBackgroundDrawable(backdrop);
         }
+        root.setBackground(null);
+        return backdrop;
     }
 
     public int dialogThemeRes() {

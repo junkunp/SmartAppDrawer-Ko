@@ -222,7 +222,7 @@ final class SettingsSheetHelper {
         SeekBar appCardAlphaBar = new SeekBar(activity);
         appCardAlphaBar.setMax(100);
         appCardAlphaBar.setProgress(prefs.getAppCardAlpha());
-        gridCard.addView(sliderHeader(activity, th, "格子不透明度（0%纯透 · 38%磨砂 · 100%实心）", appCardAlphaVal));
+        gridCard.addView(sliderHeader(activity, th, "格子不透明度（纯透 ↔ 磨砂 ↔ 实心）", appCardAlphaVal));
         gridCard.addView(appCardAlphaBar);
 
         gridCard.addView(fieldLabel(activity, th, "网格列数"));

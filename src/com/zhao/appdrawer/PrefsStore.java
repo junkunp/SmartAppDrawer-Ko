@@ -67,7 +67,7 @@ public class PrefsStore {
     public static final int DEFAULT_APP_CARD_STYLE = 0;   // 0=Smartisan seamless hairline grid
     public static final int DEFAULT_APP_CARD_ALPHA = 38;  // airy translucent pane like Smartisan OS
     public static final String DEFAULT_APP_ICON_PACK = "";
-    public static final int DEFAULT_BG_ALPHA = 92;
+    public static final int DEFAULT_BG_ALPHA = 100;
     public static final boolean DEFAULT_WALLPAPER_BG = false;
     public static final int DEFAULT_BLUR_RADIUS = 48;
     public static final boolean DEFAULT_HIDE_NAMES = false;

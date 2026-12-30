@@ -106,7 +106,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private String pendingIconCatName;
 
     // UI references for in-place styling without destroying scroll/focus state
-    private LinearLayout root;
+    private ClearRootLayout root;
     private TextView titleView;
     private LinearLayout aiBtn;
     private ImageButton moreBtn;
@@ -170,8 +170,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
     protected void onResume() {
         super.onResume();
         if (prefs.isWallpaperBg() || prefs.getBgAlpha() < 100) {
-            theme.applyWindowStyle(this, root, prefs.isGlassOn(), prefs.getBgAlpha(),
+            Drawable bg = theme.applyWindowStyle(this, root, prefs.isGlassOn(), prefs.getBgAlpha(),
                     prefs.isWallpaperBg(), prefs.getBlurRadius());
+            root.setBackdrop(bg, true);
         }
         if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
             toggleEdgeService(true);
@@ -294,7 +295,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
     // ---- UI Build ----
     private void buildUi() {
-        root = new LinearLayout(this);
+        root = new ClearRootLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         final int baseH = dp(14);
         final int baseV = dp(8);
@@ -524,9 +525,8 @@ public class MainActivity extends Activity implements DialogsController.Host {
         grid.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {}
             @Override public void onScroll(android.widget.AbsListView view, int first, int visible, int total) {
-                if (prefs.isWallpaperBg() || prefs.getBgAlpha() < 100) {
-                    View decor = getWindow() != null ? getWindow().getDecorView() : null;
-                    if (decor != null) decor.postInvalidateOnAnimation();
+                if (root != null && root.isTranslucentMode()) {
+                    root.invalidate();
                 }
             }
         });
@@ -594,8 +594,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
         theme = new ThemeUtils(this, prefs.getThemeMode());
         boolean glass = prefs.isGlassOn();
         int frost = prefs.getFrost();
-        theme.applyWindowStyle(this, root, glass, prefs.getBgAlpha(),
+        boolean translucent = prefs.isWallpaperBg() || prefs.getBgAlpha() < 100;
+        Drawable bg = theme.applyWindowStyle(this, root, glass, prefs.getBgAlpha(),
                 prefs.isWallpaperBg(), prefs.getBlurRadius());
+        root.setBackdrop(bg, translucent);
         titleView.setTextColor(theme.colorText);
         aiBtn.setBackground(theme.accentGradientPillDrawable(this, 999f, glass));
         moreBtn.setColorFilter(theme.colorText);
@@ -1637,6 +1639,51 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 });
             }
             return convertView;
+        }
+    }
+
+    /**
+     * Root LinearLayout that guarantees a clean RGBA buffer reset before drawing children
+     * in translucent / wallpaper-blur modes. Eliminates OEM/ColorOS triple-buffer scroll ghosting
+     * where SRC_OVER translucent tints blend onto previous scroll frames' icons.
+     */
+    private static final class ClearRootLayout extends LinearLayout {
+        private Drawable backdrop;
+        private boolean translucentMode;
+        private final android.graphics.Paint srcPaint = new android.graphics.Paint();
+
+        ClearRootLayout(android.content.Context ctx) {
+            super(ctx);
+            setWillNotDraw(false);
+            srcPaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC));
+        }
+
+        boolean isTranslucentMode() {
+            return translucentMode;
+        }
+
+        void setBackdrop(Drawable d, boolean translucent) {
+            this.backdrop = d;
+            this.translucentMode = translucent;
+            invalidate();
+        }
+
+        @Override
+        protected void dispatchDraw(android.graphics.Canvas canvas) {
+            if (translucentMode) {
+                if (backdrop instanceof android.graphics.drawable.ColorDrawable) {
+                    // Single-pass RGBA overwrite (never blends onto stale frame buffer pixels)
+                    srcPaint.setColor(((android.graphics.drawable.ColorDrawable) backdrop).getColor());
+                    canvas.drawRect(0, 0, getWidth(), getHeight(), srcPaint);
+                } else {
+                    canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
+                    if (backdrop != null) {
+                        backdrop.setBounds(0, 0, getWidth(), getHeight());
+                        backdrop.draw(canvas);
+                    }
+                }
+            }
+            super.dispatchDraw(canvas);
         }
     }
 }
