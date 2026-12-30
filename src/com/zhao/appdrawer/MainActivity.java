@@ -628,7 +628,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
             }
         });
 
-        grid = new GridView(this);
+        ClearGridView clearGrid = new ClearGridView(this);
+        clearGrid.bindRoot(root);
+        grid = clearGrid;
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setScrollingCacheEnabled(false);
         grid.setCacheColorHint(Color.TRANSPARENT);
@@ -638,14 +640,6 @@ public class MainActivity extends Activity implements DialogsController.Host {
         grid.setAlwaysDrawnWithCacheEnabled(false);
         grid.setClipToPadding(false);
         grid.setVerticalScrollBarEnabled(false);
-        grid.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
-            @Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {}
-            @Override public void onScroll(android.widget.AbsListView view, int first, int visible, int total) {
-                if (root != null && root.isTranslucentMode()) {
-                    root.invalidate();
-                }
-            }
-        });
         grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int w = r - l;
             if (w > 0 && w != lastGridWidthPx) {
@@ -1852,6 +1846,39 @@ public class MainActivity extends Activity implements DialogsController.Host {
             invalidate();
         }
 
+        private final int[] rootLoc = new int[2];
+        private final int[] childLoc = new int[2];
+
+        void paintBackdropInChild(android.graphics.Canvas canvas, View child) {
+            if (!translucentMode) return;
+            int cw = child.getWidth();
+            int ch = child.getHeight();
+            if (cw <= 0 || ch <= 0) return;
+            if (backdrop instanceof android.graphics.drawable.ColorDrawable) {
+                // Single-pass RGBA overwrite inside GridView's own RenderNode — zero ghosting
+                // even during 1-pixel drags or immediate post-launch flings on ColorOS.
+                srcPaint.setColor(((android.graphics.drawable.ColorDrawable) backdrop).getColor());
+                canvas.drawRect(0, 0, cw, ch, srcPaint);
+            } else {
+                canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
+                if (backdrop != null) {
+                    int rw = getWidth();
+                    int rh = getHeight();
+                    if (rw > 0 && rh > 0) {
+                        getLocationInWindow(rootLoc);
+                        child.getLocationInWindow(childLoc);
+                        int dx = rootLoc[0] - childLoc[0];
+                        int dy = rootLoc[1] - childLoc[1];
+                        int save = canvas.save();
+                        canvas.translate(dx, dy);
+                        backdrop.setBounds(0, 0, rw, rh);
+                        backdrop.draw(canvas);
+                        canvas.restoreToCount(save);
+                    }
+                }
+            }
+        }
+
         @Override
         protected void dispatchDraw(android.graphics.Canvas canvas) {
             if (translucentMode) {
@@ -1866,6 +1893,30 @@ public class MainActivity extends Activity implements DialogsController.Host {
                         backdrop.draw(canvas);
                     }
                 }
+            }
+            super.dispatchDraw(canvas);
+        }
+    }
+
+    /**
+     * GridView subclass that guarantees its own RenderNode overwrites stale pixels
+     * before drawing children in translucent / system-wallpaper modes.
+     */
+    private static final class ClearGridView extends GridView {
+        private ClearRootLayout root;
+
+        ClearGridView(android.content.Context ctx) {
+            super(ctx);
+        }
+
+        void bindRoot(ClearRootLayout root) {
+            this.root = root;
+        }
+
+        @Override
+        protected void dispatchDraw(android.graphics.Canvas canvas) {
+            if (root != null && root.isTranslucentMode()) {
+                root.paintBackdropInChild(canvas, this);
             }
             super.dispatchDraw(canvas);
         }
