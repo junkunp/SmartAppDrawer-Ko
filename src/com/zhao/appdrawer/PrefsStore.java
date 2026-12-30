@@ -257,6 +257,29 @@ public class PrefsStore {
         setAppCardAndPack(DEFAULT_APP_CARD_STYLE, DEFAULT_APP_CARD_ALPHA, DEFAULT_APP_ICON_PACK);
     }
 
+    // Remote rules sync metadata (manual-only, zero background network)
+    private static final String K_REMOTE_RULES_TIME = "remote_rules_sync_ms";
+    private static final String K_REMOTE_RULES_SHA = "remote_rules_sha";
+    private static final String K_REMOTE_RULES_SRC = "remote_rules_src";
+
+    public long getRemoteRulesSyncMs() { return prefs.getLong(K_REMOTE_RULES_TIME, 0L); }
+    public String getRemoteRulesSha() { return prefs.getString(K_REMOTE_RULES_SHA, ""); }
+    public String getRemoteRulesSource() { return prefs.getString(K_REMOTE_RULES_SRC, ""); }
+    public void saveRemoteRulesMeta(long syncMs, String sha256, String source) {
+        prefs.edit()
+                .putLong(K_REMOTE_RULES_TIME, syncMs)
+                .putString(K_REMOTE_RULES_SHA, sha256 == null ? "" : sha256)
+                .putString(K_REMOTE_RULES_SRC, source == null ? "" : source)
+                .apply();
+    }
+    public void clearRemoteRulesMeta() {
+        prefs.edit()
+                .remove(K_REMOTE_RULES_TIME)
+                .remove(K_REMOTE_RULES_SHA)
+                .remove(K_REMOTE_RULES_SRC)
+                .apply();
+    }
+
     // ---- AI Config ----
     public int getAiProvider() { return clamp(prefs.getInt(K_AI_PROVIDER, 0), 0, AiClient.PROVIDER_NAMES.length - 1); }
     public String getAiBase() {
