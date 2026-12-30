@@ -26,11 +26,6 @@ public final class ThemeUtils {
     public static final int THEME_SYSTEM = 0;
     public static final int THEME_LIGHT = 1;
     public static final int THEME_DARK = 2;
-    /**
-     * Minimum backdrop opacity (%) when cross-window wallpaper blur is active.
-     * Prevents ColorOS OplusBlur zero-alpha black screen + self-blur icon halo feedback bug.
-     */
-    public static final int MIN_BLUR_BACKDROP_ALPHA_PCT = 24;
 
     public final int themeMode;
     public final boolean night;
@@ -417,17 +412,11 @@ public final class ThemeUtils {
         }
         int effBlur = (wallpaperBg && blurSupported && blurRadius > 0) ? blurRadius : 0;
 
-        // Guard against ColorOS OplusBlur zero-alpha feedback bug (pure #000000 + self-blur icon halos
-        // when ClearRootLayout writes 0x00000000 with FLAG_BLUR_BEHIND active).
-        // - If blur is requested & supported: keep a minimal 24% crystal-glass backing (76% clear wallpaper).
-        // - If blur is requested but disabled by ROM/power-saver: keep a >= 74% readable veil.
+        // If wallpaper blur is requested but disabled by ROM/power-saver,
+        // keep a soft readable veil (>= 74%) instead of flashing raw vivid wallpaper.
         int effAlphaPct = bgAlphaPct;
-        if (wallpaperBg && blurRadius > 0) {
-            if (!blurSupported && effAlphaPct < 74) {
-                effAlphaPct = 74;
-            } else if (blurSupported && effAlphaPct < MIN_BLUR_BACKDROP_ALPHA_PCT) {
-                effAlphaPct = MIN_BLUR_BACKDROP_ALPHA_PCT;
-            }
+        if (wallpaperBg && blurRadius > 0 && !blurSupported && effAlphaPct < 74) {
+            effAlphaPct = 74;
         }
         int a = Math.round(Math.max(0, Math.min(100, effAlphaPct)) * 2.55f);
 
@@ -441,24 +430,15 @@ public final class ThemeUtils {
                 lp.flags |= WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
                 lpDirty = true;
             }
-            // Use SurfaceFlinger's FLAG_BLUR_BEHIND + setBlurBehindRadius so blur persists
-            // even when bgAlpha=0% and DecorView windowBackground is transparent (ColorOS fix).
-            // Clear PhoneWindow's setBackgroundBlurRadius to avoid double-blur.
-            if (Build.VERSION.SDK_INT >= 31) {
-                window.setBackgroundBlurRadius(0);
-                if (lp.getBlurBehindRadius() != effBlur) {
-                    lp.setBlurBehindRadius(effBlur);
-                    lpDirty = true;
-                }
-                if (effBlur > 0) {
-                    if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) == 0) {
-                        lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-                        lpDirty = true;
-                    }
-                } else if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0) {
-                    lp.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-                    lpDirty = true;
-                }
+            // Permanently keep FLAG_BLUR_BEHIND cleared: on ColorOS, FLAG_BLUR_BEHIND on an Activity
+            // window triggers pure black #000000 + self-blurred icon halos on warm launch.
+            if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0) {
+                lp.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                lpDirty = true;
+            }
+            if (Build.VERSION.SDK_INT >= 31 && lp.getBlurBehindRadius() != 0) {
+                lp.setBlurBehindRadius(0);
+                lpDirty = true;
             }
             if (lpDirty) {
                 window.setAttributes(lp);
@@ -468,6 +448,10 @@ public final class ThemeUtils {
             Drawable curWinBg = window.getDecorView() != null ? window.getDecorView().getBackground() : null;
             if (!(curWinBg instanceof ColorDrawable) || ((ColorDrawable) curWinBg).getColor() != Color.TRANSPARENT) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            }
+            // Apply PhoneWindow background blur after setting windowBackground so DecorView wraps cleanly.
+            if (Build.VERSION.SDK_INT >= 31) {
+                window.setBackgroundBlurRadius(effBlur);
             }
 
             if (wallpaperBg) {

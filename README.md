@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.5.5"><strong>⬇️ 下载 APK v2.5.5（217KB，开源免费）</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.5.6"><strong>⬇️ 下载 APK v2.5.6（217KB，开源免费）</strong></a>
 </p>
 
 ---
@@ -101,10 +101,10 @@
 
 ## 下载与校验
 
-👉 **[点此下载最新版 APK（v2.5.5）](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.5.5)**
+👉 **[点此下载最新版 APK（v2.5.6）](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.5.6)**
 
 - 支持系统：**Android 8.0+**（`minSdk 26`，`targetSdk 35`）
-- 当前版本：`v2.5.5`（`com.zhao.appdrawer`，约 **217KB**，可覆盖安装升级 `v2.0–v2.5.2`）
+- 当前版本：`v2.5.6`（`com.zhao.appdrawer`，约 **217KB**，可覆盖安装升级 `v2.0–v2.5.2`）
 - 作者官方 Release 签名证书 SHA-256：
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
@@ -122,13 +122,13 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 ```
 
 - 构建脚本不会内置任何默认密码；若 `keystore/appdrawer-release.jks` 不存在，将自动生成一份本地签名文件（**切勿提交 `.jks` 文件到 Git 仓库**）。
-- 构建产物位于 `dist/智能分类抽屉-v2.5.5.apk`。
+- 构建产物位于 `dist/智能分类抽屉-v2.5.6.apk`。
 - 核心逻辑单元测试：`tests/CoreLogicTest.java`（需配合 `org.json` 实现运行，涵盖 `RuleEngine`、`PinyinHelper` 与 `AiClient` 解析，当前 73 项用例全部通过）。
 
 ## Roadmap / 待办事项
 
-### 已完成（v2.5.5）
-- [x] **冷启动透明过渡与持久壁纸模糊（v2.5.1–v2.5.5）**：`ClearRootLayout`（`PorterDuff.Mode.SRC` / `CLEAR`）消除半透明滚动重影；Android 12+ 透明 `SplashScreen` 消除冷启动大图标残留；`Theme.AppDrawer.Main` 显式声明 `windowShowWallpaper=true` 并在 `onStop/onDestroy` 释放 `FLAG_BLUR_BEHIND`，修复纯透明模式偶现黑底与图标自模糊光晕
+### 已完成（v2.5.6）
+- [x] **冷启动透明过渡与无黑底壁纸模糊（v2.5.1–v2.5.6）**：`ClearRootLayout`（`PorterDuff.Mode.SRC` / `CLEAR`）消除半透明滚动重影；Android 12+ 透明 `SplashScreen` 消除冷启动大图标残留；`Theme.AppDrawer.Main` 显式声明 `windowShowWallpaper=true`，彻底移除在 ColorOS 热启动引发黑底/光晕的 `FLAG_BLUR_BEHIND`，改回安全的 `window.setBackgroundBlurRadius`
 - [x] **模块化 4 标签分组卡片轻设置页（v2.5.0）**：拆出独立 `SettingsSheetHelper`，全新底部 `外观 / 规则 / 把手 / AI` 分栏设置与「更多工具」卡片菜单
 - [x] 纯原生 Java 11 零依赖构建、Google 四色矢量图标与双层毛玻璃质感
 - [x] 「宁细勿粗」多标签分类、流式 3 路并发 AI 与 `已知:` 高置信度规则提示

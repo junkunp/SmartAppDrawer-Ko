@@ -273,11 +273,6 @@ final class SettingsSheetHelper {
         bgAlphaBar.setProgress(prefs.getBgAlpha());
         glassCard.addView(sliderHeader(activity, th, "背景不透明度（<100% 透出桌面壁纸）", bgAlphaVal));
         glassCard.addView(bgAlphaBar);
-        TextView bgAlphaNote = subText(activity, th,
-                "壁纸模糊开启时将自动保留 ≥" + ThemeUtils.MIN_BLUR_BACKDROP_ALPHA_PCT + "% 柔光底，防止部分 ROM 出现黑底或图标光晕");
-        bgAlphaNote.setPadding(0, th.dp(activity, 2), 0, th.dp(activity, 6));
-        bgAlphaNote.setVisibility(View.GONE);
-        glassCard.addView(bgAlphaNote);
 
         Switch wallpaperSw = styledSwitch(activity, th, "桌面壁纸实时模糊（Android 12+）", prefs.isWallpaperBg());
         glassCard.addView(wallpaperSw);
@@ -351,8 +346,6 @@ final class SettingsSheetHelper {
             else if (isWall) presetStatus.setText("当前挡位：壁纸透视毛玻璃");
             else if (isFlat) presetStatus.setText("当前挡位：极简纯净（实心瓷砖）");
             else presetStatus.setText("当前挡位：自定义");
-            bgAlphaNote.setVisibility(w && b > 0 && ba < ThemeUtils.MIN_BLUR_BACKDROP_ALPHA_PCT
-                    ? View.VISIBLE : View.GONE);
         };
 
         Runnable applyBestPreset = () -> {
