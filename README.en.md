@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.5.4"><strong>⬇️ Download APK v2.5.4 (217KB, free &amp; open source)</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.5.5"><strong>⬇️ Download APK v2.5.5 (217KB, free &amp; open source)</strong></a>
 </p>
 
 ---
@@ -89,10 +89,10 @@
 
 ## Download & verification
 
-👉 **[Download the latest APK (v2.5.4)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.5.4)**
+👉 **[Download the latest APK (v2.5.5)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.5.5)**
 
 - System: **Android 8.0+** (`minSdk 26`, `targetSdk 35`)
-- Current version: `v2.5.4` (`com.zhao.appdrawer`, ~**217KB**, in-place upgrade from `v2.0–v2.5.2`, settings kept)
+- Current version: `v2.5.5` (`com.zhao.appdrawer`, ~**217KB**, in-place upgrade from `v2.0–v2.5.2`, settings kept)
 - Official release signing certificate SHA-256:
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
@@ -111,8 +111,8 @@ export APP_KS_ALIAS="appdrawer"   # optional, default appdrawer
 
 ## Roadmap
 
-### Done (v2.5.4)
-- [x] **SplashScreen & persistent wallpaper blur fixes (v2.5.1–v2.5.4)**: `ClearRootLayout` (`PorterDuff.Mode.SRC` / `CLEAR`) eliminates scroll ghosting; transparent Android 12+ SplashScreen stops cold-start icon leak; `Theme.AppDrawer.Main` sets `windowShowWallpaper=true` in XML and releases `FLAG_BLUR_BEHIND` on `onStop/onDestroy` to prevent black background & self-blur halos
+### Done (v2.5.5)
+- [x] **SplashScreen & persistent wallpaper blur fixes (v2.5.1–v2.5.5)**: `ClearRootLayout` (`PorterDuff.Mode.SRC` / `CLEAR`) eliminates scroll ghosting; transparent Android 12+ SplashScreen stops cold-start icon leak; `Theme.AppDrawer.Main` sets `windowShowWallpaper=true` in XML and releases `FLAG_BLUR_BEHIND` on `onStop/onDestroy` to prevent black background & self-blur halos
 - [x] **Modular 4-tab grouped card Settings & More Tools bottom sheets (v2.5.0)**: extracted `SettingsSheetHelper`
 - [x] Pure native Java 11, zero dependencies; Google four-color vector icons, double frosted glass
 - [x] Fine-grained multi-label categories, streaming 3-way concurrent AI, `known:` rule hints
