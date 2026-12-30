@@ -561,6 +561,9 @@ public final class WallpaperBlurHelper {
             int vh = bounds.height();
             if (vw <= 0 || vh <= 0) return;
 
+            int overallAlpha = bmpPaint.getAlpha();
+            if (overallAlpha <= 0) return;
+
             if (bitmap != null && !bitmap.isRecycled()) {
                 int bw = bitmap.getWidth();
                 int bh = bitmap.getHeight();
@@ -574,17 +577,122 @@ public final class WallpaperBlurHelper {
                     canvas.drawBitmap(bitmap, null, dstRect, bmpPaint);
                 }
             } else {
-                canvas.drawColor(tintColor | 0xFF000000);
+                int fallback = (overallAlpha << 24) | (tintColor & 0x00FFFFFF);
+                canvas.drawColor(fallback);
                 return;
             }
 
-            if (Color.alpha(tintColor) > 0) {
-                canvas.drawColor(tintColor);
+            int baseTintAlpha = Color.alpha(tintColor);
+            if (baseTintAlpha > 0) {
+                int effTintAlpha = Math.round(baseTintAlpha * (overallAlpha / 255f));
+                if (effTintAlpha > 0) {
+                    int scaledTint = Color.argb(effTintAlpha,
+                            Color.red(tintColor), Color.green(tintColor), Color.blue(tintColor));
+                    canvas.drawColor(scaledTint);
+                }
             }
         }
 
-        @Override public void setAlpha(int alpha) { bmpPaint.setAlpha(alpha); }
+        @Override public void setAlpha(int alpha) { bmpPaint.setAlpha(Math.max(0, Math.min(255, alpha))); }
         @Override public void setColorFilter(ColorFilter colorFilter) { bmpPaint.setColorFilter(colorFilter); }
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+    }
+
+    /**
+     * Strictly opaque in-place crossfade Drawable for seamless 120Hz transitions between
+     * blur radii, opacity levels, presets, and light/dark themes without swapping DecorView background.
+     * Drops the previous Drawable immediately when the ease-out transition completes.
+     */
+    public static final class CrossfadeBackgroundDrawable extends Drawable {
+        public static final int DEFAULT_DURATION_MS = 220;
+
+        private Drawable prev;
+        private Drawable curr;
+        private long animStartMs;
+        private int animDurationMs;
+        private boolean animating;
+
+        public CrossfadeBackgroundDrawable(Drawable initial) {
+            this.curr = initial;
+        }
+
+        public void transitionTo(Drawable next, int durationMs) {
+            if (next == null) return;
+            if (curr == null || durationMs <= 0) {
+                this.prev = null;
+                this.curr = next;
+                this.animating = false;
+                syncBounds();
+                invalidateSelf();
+                return;
+            }
+            this.prev = this.curr;
+            this.curr = next;
+            this.animStartMs = android.os.SystemClock.uptimeMillis();
+            this.animDurationMs = durationMs;
+            this.animating = true;
+            syncBounds();
+            invalidateSelf();
+        }
+
+        private void syncBounds() {
+            Rect b = getBounds();
+            if (b.isEmpty()) return;
+            if (prev != null) prev.setBounds(b);
+            if (curr != null) curr.setBounds(b);
+        }
+
+        @Override
+        protected void onBoundsChange(Rect bounds) {
+            super.onBoundsChange(bounds);
+            if (prev != null) prev.setBounds(bounds);
+            if (curr != null) curr.setBounds(bounds);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.isEmpty() || curr == null) return;
+
+            if (!animating || prev == null) {
+                curr.setAlpha(255);
+                curr.setBounds(b);
+                curr.draw(canvas);
+                return;
+            }
+
+            long elapsed = android.os.SystemClock.uptimeMillis() - animStartMs;
+            if (elapsed >= animDurationMs) {
+                animating = false;
+                prev = null;
+                curr.setAlpha(255);
+                curr.setBounds(b);
+                curr.draw(canvas);
+                return;
+            }
+
+            float raw = Math.max(0f, Math.min(1f, elapsed / (float) Math.max(1, animDurationMs)));
+            // Smooth cubic ease-out
+            float inv = 1f - raw;
+            float eased = 1f - inv * inv * inv;
+            int alpha = Math.round(eased * 255f);
+
+            prev.setAlpha(255);
+            prev.setBounds(b);
+            prev.draw(canvas);
+
+            if (alpha > 0) {
+                curr.setAlpha(alpha);
+                curr.setBounds(b);
+                curr.draw(canvas);
+            }
+            invalidateSelf();
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter colorFilter) {
+            if (curr != null) curr.setColorFilter(colorFilter);
+        }
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 }

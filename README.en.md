@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.0"><strong>⬇️ Download APK v2.6.0 (225KB, free &amp; open source)</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.1"><strong>⬇️ Download APK v2.6.1 (225KB, free &amp; open source)</strong></a>
 </p>
 
 ---
@@ -89,10 +89,10 @@
 
 ## Download & verification
 
-👉 **[Download the latest APK (v2.6.0)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.0)**
+👉 **[Download the latest APK (v2.6.1)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.1)**
 
 - System: **Android 8.0+** (`minSdk 26`, `targetSdk 35`)
-- Current version: `v2.6.0` (`com.zhao.appdrawer`, ~**225KB**, in-place upgrade from `v2.0–v2.5.2`, settings kept)
+- Current version: `v2.6.1` (`com.zhao.appdrawer`, ~**225KB**, in-place upgrade from `v2.0–v2.5.2`, settings kept)
 - Official release signing certificate SHA-256:
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
@@ -111,8 +111,8 @@ export APP_KS_ALIAS="appdrawer"   # optional, default appdrawer
 
 ## Roadmap
 
-### Done (v2.6.0)
-- [x] **Offline StackBlur custom wallpaper (v2.6.0)**: zero-dep, permission-free `WallpaperBlurHelper` (EXIF-aware downscaling + pure-Java StackBlur, ~11ms) rendered as a strictly opaque `CenterCropTintDrawable` at 120Hz—eliminates ColorOS / OEM black screens, self-blur halos, and blur drops across Android 8–15
+### Done (v2.6.1)
+- [x] **Offline StackBlur wallpaper & 120Hz seamless transitions (v2.6.0–v2.6.1)**: zero-dep, permission-free `WallpaperBlurHelper` (~11ms StackBlur) with in-place 220ms `CrossfadeBackgroundDrawable` for smooth blur/opacity/preset/theme switching and zero warm-launch flashes across Android 8–15
 - [x] **SplashScreen & ghost-free transitions (v2.5.1–v2.5.6)**: `ClearRootLayout` (`PorterDuff.Mode.SRC` / `CLEAR`), transparent Android 12+ SplashScreen, and permanent removal of `FLAG_BLUR_BEHIND`
 - [x] **Modular 4-tab grouped card Settings & More Tools bottom sheets (v2.5.0)**: extracted `SettingsSheetHelper`
 - [x] Pure native Java 11, zero dependencies; Google four-color vector icons, double frosted glass

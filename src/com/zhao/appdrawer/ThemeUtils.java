@@ -438,7 +438,7 @@ public final class ThemeUtils {
                     ? Color.argb(a, 14, 20, 34)
                     : Color.argb(a, 232, 238, 246);
             Drawable wallBackdrop = new WallpaperBlurHelper.CenterCropTintDrawable(customWallpaper, tint);
-            window.setBackgroundDrawable(wallBackdrop);
+            applyOpaqueBackdrop(window, wallBackdrop);
             if (root.getBackground() != null) {
                 root.setBackground(null);
             }
@@ -531,12 +531,22 @@ public final class ThemeUtils {
                 window.setAttributes(lp);
             }
             backdrop = glassOn ? ambientBackground(100) : new ColorDrawable(colorBg);
-            window.setBackgroundDrawable(backdrop);
+            applyOpaqueBackdrop(window, backdrop);
         }
         if (root.getBackground() != null) {
             root.setBackground(null);
         }
         return backdrop;
+    }
+
+    private static void applyOpaqueBackdrop(Window window, Drawable next) {
+        Drawable curWinBg = window.getDecorView() != null ? window.getDecorView().getBackground() : null;
+        if (curWinBg instanceof WallpaperBlurHelper.CrossfadeBackgroundDrawable) {
+            ((WallpaperBlurHelper.CrossfadeBackgroundDrawable) curWinBg)
+                    .transitionTo(next, WallpaperBlurHelper.CrossfadeBackgroundDrawable.DEFAULT_DURATION_MS);
+        } else {
+            window.setBackgroundDrawable(new WallpaperBlurHelper.CrossfadeBackgroundDrawable(next));
+        }
     }
 
     /**

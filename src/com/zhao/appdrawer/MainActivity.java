@@ -211,10 +211,15 @@ public class MainActivity extends Activity implements DialogsController.Host {
         }
     }
 
+    private boolean isLocalWallpaperActive() {
+        return prefs != null && prefs.isCustomWallpaperEnabled()
+                && customWallpaperBmp != null && !customWallpaperBmp.isRecycled();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        if (Build.VERSION.SDK_INT >= 31) {
+        if (!isLocalWallpaperActive() && Build.VERSION.SDK_INT >= 31) {
             try {
                 crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
             } catch (Throwable ignored) {}
@@ -233,7 +238,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus && prefs != null) {
-            if (Build.VERSION.SDK_INT >= 31) {
+            if (!isLocalWallpaperActive() && Build.VERSION.SDK_INT >= 31) {
                 try {
                     crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
                 } catch (Throwable ignored) {}
@@ -244,12 +249,14 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
     @Override
     protected void onStop() {
-        // Release cross-window blur while hidden so ColorOS never captures or re-opens
-        // against a stale blurred task snapshot / black surface on the next launch.
-        if (theme != null) {
-            theme.clearBlurBehind(this);
+        // Local offline wallpaper is strictly opaque and never uses cross-window blur;
+        // preserve lastWindowStyleKey so warm launches do zero redundant redraws or flashes.
+        if (!isLocalWallpaperActive()) {
+            if (theme != null) {
+                theme.clearBlurBehind(this);
+            }
+            lastWindowStyleKey = null;
         }
-        lastWindowStyleKey = null;
         super.onStop();
     }
 
@@ -707,10 +714,11 @@ public class MainActivity extends Activity implements DialogsController.Host {
         Bitmap activeWall = (prefs.isCustomWallpaperEnabled()
                 && customWallpaperBmp != null && !customWallpaperBmp.isRecycled())
                 ? customWallpaperBmp : null;
+        int effBlurKey = (activeWall != null) ? customWallpaperBlurPx : blur;
         String key = (theme.night ? "1" : "0") + "|" + (glass ? "1" : "0") + "|"
-                + bgAlpha + "|" + (wall ? "1" : "0") + "|" + blur + "|"
+                + bgAlpha + "|" + (wall ? "1" : "0") + "|" + effBlurKey + "|"
                 + (crossWindowBlurActive ? "1" : "0") + "|"
-                + (activeWall != null ? ("CW" + customWallpaperBlurPx + "@" + System.identityHashCode(activeWall)) : "CW0");
+                + (activeWall != null ? ("CW@" + System.identityHashCode(activeWall)) : "CW0");
         if (!force && key.equals(lastWindowStyleKey)) {
             return;
         }
@@ -724,7 +732,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         theme = new ThemeUtils(this, prefs.getThemeMode());
         boolean glass = prefs.isGlassOn();
         int frost = prefs.getFrost();
-        syncWindowStyle(true);
+        syncWindowStyle(false);
         titleView.setTextColor(theme.colorText);
         aiBtn.setBackground(theme.accentGradientPillDrawable(this, 999f, glass));
         moreBtn.setColorFilter(theme.colorText);
@@ -1623,12 +1631,12 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 if (bmp != null) {
                     customWallpaperBmp = bmp;
                     customWallpaperBlurPx = blurPx;
-                    syncWindowStyle(true);
+                    syncWindowStyle(false);
                 } else {
                     prefs.setCustomWallpaperEnabled(false);
                     customWallpaperBmp = null;
                     customWallpaperBlurPx = -1;
-                    syncWindowStyle(true);
+                    syncWindowStyle(false);
                 }
             });
         }, "render-wallpaper").start();
