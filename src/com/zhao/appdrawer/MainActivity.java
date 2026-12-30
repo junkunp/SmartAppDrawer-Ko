@@ -111,6 +111,11 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private volatile Bitmap customWallpaperBmp;
     private volatile int customWallpaperBlurPx = -1;
     private int wallpaperReqGen;
+    private long lastScanElapsedMs;
+    private String lastAppsFingerprint = "";
+    private int gridScrollState = android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
+    private List<AppItem> pendingScannedApps;
+    private String pendingScannedFp;
 
     // UI references for in-place styling without destroying scroll/focus state
     private ClearRootLayout root;
@@ -228,8 +233,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
         if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
             toggleEdgeService(true);
         }
-        if (initialLoadDone) {
-            // Silently refresh apps/usage stats so newly installed apps & UsageStats updates appear
+        if (initialLoadDone
+                && android.os.SystemClock.elapsedRealtime() - lastScanElapsedMs > 60_000L) {
+            // Silently refresh apps/usage stats occasionally without flickering on every resume
             loadAppsAsync();
         }
     }
@@ -249,14 +255,8 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
     @Override
     protected void onStop() {
-        // Local offline wallpaper is strictly opaque and never uses cross-window blur;
-        // preserve lastWindowStyleKey so warm launches do zero redundant redraws or flashes.
-        if (!isLocalWallpaperActive()) {
-            if (theme != null) {
-                theme.clearBlurBehind(this);
-            }
-            lastWindowStyleKey = null;
-        }
+        // Keep lastWindowStyleKey & window background intact across warm launches so returning
+        // to the drawer never triggers a redundant background rebind flash in either mode.
         super.onStop();
     }
 
@@ -640,6 +640,21 @@ public class MainActivity extends Activity implements DialogsController.Host {
         grid.setAlwaysDrawnWithCacheEnabled(false);
         grid.setClipToPadding(false);
         grid.setVerticalScrollBarEnabled(false);
+        grid.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {
+                gridScrollState = scrollState;
+                if (scrollState == SCROLL_STATE_IDLE && pendingScannedApps != null) {
+                    List<AppItem> list = pendingScannedApps;
+                    String fp = pendingScannedFp;
+                    pendingScannedApps = null;
+                    pendingScannedFp = null;
+                    applyScannedApps(list, fp, false);
+                }
+            }
+            @Override
+            public void onScroll(android.widget.AbsListView view, int first, int visible, int total) {}
+        });
         grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int w = r - l;
             if (w > 0 && w != lastGridWidthPx) {
@@ -774,37 +789,75 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
     private void updateGridColumns(int gridWidthPx) {
         int prefCols = prefs.getGridCols();
+        int target;
         if (prefCols >= 3 && prefCols <= 6) {
-            grid.setNumColumns(prefCols);
-            return;
+            target = prefCols;
+        } else {
+            float density = getResources().getDisplayMetrics().density;
+            float widthDp = gridWidthPx / density;
+            boolean smartisan = prefs.getAppCardStyle() == 0;
+            float cellDp = prefs.isHideNames() ? (smartisan ? 68f : 70f) : (smartisan ? 76f : 82f);
+            int cols = (int) (widthDp / cellDp);
+            target = Math.max(3, Math.min(8, cols));
         }
-        float density = getResources().getDisplayMetrics().density;
-        float widthDp = gridWidthPx / density;
-        boolean smartisan = prefs.getAppCardStyle() == 0;
-        float cellDp = prefs.isHideNames() ? (smartisan ? 68f : 70f) : (smartisan ? 76f : 82f);
-        int cols = (int) (widthDp / cellDp);
-        grid.setNumColumns(Math.max(3, Math.min(8, cols)));
+        if (grid.getNumColumns() != target) {
+            grid.setNumColumns(target);
+        }
     }
 
     // ---- Data Loading & Filtering ----
+    private String buildAppsFingerprint(List<AppItem> list) {
+        StringBuilder sb = new StringBuilder(list.size() * 24);
+        sb.append(list.size()).append('|');
+        for (AppItem a : list) {
+            sb.append(a.pkg).append(',')
+                    .append(a.label).append(',')
+                    .append(a.hidden ? '1' : '0')
+                    .append(a.pinned ? '1' : '0')
+                    .append(a.primaryCategory).append(',')
+                    .append(a.tags.size()).append(',')
+                    .append(a.launchCount).append(',')
+                    .append(a.lastLaunchMs).append(',')
+                    .append(a.systemLastUsedMs).append(';');
+        }
+        return sb.toString();
+    }
+
+    private void applyScannedApps(List<AppItem> scanned, String fp, boolean firstLoad) {
+        allApps.clear();
+        allApps.addAll(scanned);
+        lastAppsFingerprint = fp;
+        initialLoadDone = true;
+        buildChips();
+        refreshList();
+        Intent cur = getIntent();
+        if (cur != null && "ai_classify_pending".equals(cur.getStringExtra("action"))) {
+            cur.removeExtra("action");
+            startAiClassify(prefs.isAiIncremental());
+        } else if (firstLoad && !prefs.isOnboardingDone()) {
+            dialogs.showOnboardingGuide(false);
+        }
+    }
+
     private void loadAppsAsync() {
+        lastScanElapsedMs = android.os.SystemClock.elapsedRealtime();
         new Thread(() -> {
             List<AppItem> scanned = repo.scanApps();
+            String fp = buildAppsFingerprint(scanned);
             runOnUiThread(() -> {
                 if (!isAlive()) return;
                 boolean firstLoad = !initialLoadDone;
-                allApps.clear();
-                allApps.addAll(scanned);
-                initialLoadDone = true;
-                buildChips();
-                refreshList();
-                Intent cur = getIntent();
-                if (cur != null && "ai_classify_pending".equals(cur.getStringExtra("action"))) {
-                    cur.removeExtra("action");
-                    startAiClassify(prefs.isAiIncremental());
-                } else if (firstLoad && !prefs.isOnboardingDone()) {
-                    dialogs.showOnboardingGuide(false);
+                if (!firstLoad && fp.equals(lastAppsFingerprint)) {
+                    // Nothing changed — skip buildChips()/notifyDataSetChanged() completely
+                    return;
                 }
+                if (!firstLoad && gridScrollState != android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
+                    // Defer UI refresh until scroll stops to avoid mid-gesture relayout glitches
+                    pendingScannedApps = scanned;
+                    pendingScannedFp = fp;
+                    return;
+                }
+                applyScannedApps(scanned, fp, firstLoad);
             });
         }, "scan-apps").start();
     }
@@ -1511,6 +1564,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @Override
     public void clearIconCache() {
         repo.clearIconCache();
+        if (adapter != null) adapter.invalidateDrawables();
     }
 
     @Override
@@ -1793,16 +1847,20 @@ public class MainActivity extends Activity implements DialogsController.Host {
                             : (badgeMode == 2 ? theme.colorStar : theme.colorAccent));
                 }
             }
+            boolean themeChanged = (h.boundThemeGen != themeGen);
             h.boundBadgeMode = badgeMode;
             h.boundThemeGen = themeGen;
 
             // Pure memory check on UI thread; offload Binder IPC + Bitmap decode to background pool
+            boolean samePkg = item.pkg.equals(h.boundPkg);
             h.boundPkg = item.pkg;
             Bitmap cached = repo.getCachedIconBitmap(item.pkg);
             if (cached != null) {
-                h.icon.setImageBitmap(cached);
+                if (!samePkg || themeChanged || h.icon.getDrawable() == null) {
+                    h.icon.setImageBitmap(cached);
+                }
             } else {
-                h.icon.setImageDrawable(null);
+                if (!samePkg || themeChanged) h.icon.setImageDrawable(null);
                 final String targetPkg = item.pkg;
                 final String targetAct = item.activityName;
                 iconExecutor.execute(() -> {
@@ -1828,12 +1886,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private static final class ClearRootLayout extends LinearLayout {
         private Drawable backdrop;
         private boolean translucentMode;
-        private final android.graphics.Paint srcPaint = new android.graphics.Paint();
 
         ClearRootLayout(android.content.Context ctx) {
             super(ctx);
             setWillNotDraw(false);
-            srcPaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC));
         }
 
         boolean isTranslucentMode() {
@@ -1854,27 +1910,26 @@ public class MainActivity extends Activity implements DialogsController.Host {
             int cw = child.getWidth();
             int ch = child.getHeight();
             if (cw <= 0 || ch <= 0) return;
+            // Explicit CLEAR first so Skia/Adreno never culls an alpha=0 drawRect.
+            canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
             if (backdrop instanceof android.graphics.drawable.ColorDrawable) {
-                // Single-pass RGBA overwrite inside GridView's own RenderNode — zero ghosting
-                // even during 1-pixel drags or immediate post-launch flings on ColorOS.
-                srcPaint.setColor(((android.graphics.drawable.ColorDrawable) backdrop).getColor());
-                canvas.drawRect(0, 0, cw, ch, srcPaint);
-            } else {
-                canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
-                if (backdrop != null) {
-                    int rw = getWidth();
-                    int rh = getHeight();
-                    if (rw > 0 && rh > 0) {
-                        getLocationInWindow(rootLoc);
-                        child.getLocationInWindow(childLoc);
-                        int dx = rootLoc[0] - childLoc[0];
-                        int dy = rootLoc[1] - childLoc[1];
-                        int save = canvas.save();
-                        canvas.translate(dx, dy);
-                        backdrop.setBounds(0, 0, rw, rh);
-                        backdrop.draw(canvas);
-                        canvas.restoreToCount(save);
-                    }
+                int c = ((android.graphics.drawable.ColorDrawable) backdrop).getColor();
+                if (Color.alpha(c) > 0) {
+                    canvas.drawColor(c);
+                }
+            } else if (backdrop != null) {
+                int rw = getWidth();
+                int rh = getHeight();
+                if (rw > 0 && rh > 0) {
+                    getLocationInWindow(rootLoc);
+                    child.getLocationInWindow(childLoc);
+                    int dx = rootLoc[0] - childLoc[0];
+                    int dy = rootLoc[1] - childLoc[1];
+                    int save = canvas.save();
+                    canvas.translate(dx, dy);
+                    backdrop.setBounds(0, 0, rw, rh);
+                    backdrop.draw(canvas);
+                    canvas.restoreToCount(save);
                 }
             }
         }
@@ -1882,16 +1937,15 @@ public class MainActivity extends Activity implements DialogsController.Host {
         @Override
         protected void dispatchDraw(android.graphics.Canvas canvas) {
             if (translucentMode) {
+                canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
                 if (backdrop instanceof android.graphics.drawable.ColorDrawable) {
-                    // Single-pass RGBA overwrite (never blends onto stale frame buffer pixels)
-                    srcPaint.setColor(((android.graphics.drawable.ColorDrawable) backdrop).getColor());
-                    canvas.drawRect(0, 0, getWidth(), getHeight(), srcPaint);
-                } else {
-                    canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
-                    if (backdrop != null) {
-                        backdrop.setBounds(0, 0, getWidth(), getHeight());
-                        backdrop.draw(canvas);
+                    int c = ((android.graphics.drawable.ColorDrawable) backdrop).getColor();
+                    if (Color.alpha(c) > 0) {
+                        canvas.drawColor(c);
                     }
+                } else if (backdrop != null) {
+                    backdrop.setBounds(0, 0, getWidth(), getHeight());
+                    backdrop.draw(canvas);
                 }
             }
             super.dispatchDraw(canvas);
