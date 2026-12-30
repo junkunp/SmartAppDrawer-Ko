@@ -199,6 +199,11 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @Override
     protected void onResume() {
         super.onResume();
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
+            } catch (Throwable ignored) {}
+        }
         syncWindowStyle(false);
         if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
             toggleEdgeService(true);
@@ -207,6 +212,30 @@ public class MainActivity extends Activity implements DialogsController.Host {
             // Silently refresh apps/usage stats so newly installed apps & UsageStats updates appear
             loadAppsAsync();
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && prefs != null) {
+            if (Build.VERSION.SDK_INT >= 31) {
+                try {
+                    crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
+                } catch (Throwable ignored) {}
+            }
+            syncWindowStyle(false);
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        // Release cross-window blur while hidden so ColorOS never captures or re-opens
+        // against a stale blurred task snapshot / black surface on the next launch.
+        if (theme != null) {
+            theme.clearBlurBehind(this);
+        }
+        lastWindowStyleKey = null;
+        super.onStop();
     }
 
     @Override
@@ -219,6 +248,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @SuppressWarnings("unchecked")
     @Override
     protected void onDestroy() {
+        if (theme != null) {
+            theme.clearBlurBehind(this);
+        }
         if (Build.VERSION.SDK_INT >= 31 && blurListenerObj != null) {
             try {
                 getWindowManager().removeCrossWindowBlurEnabledListener(

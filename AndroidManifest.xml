@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.zhao.appdrawer"
-    android:versionCode="27"
-    android:versionName="2.5.3">
+    android:versionCode="28"
+    android:versionName="2.5.4">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -51,6 +51,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize|screenLayout"
             android:exported="true"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.AppDrawer.Main"
             android:windowSoftInputMode="adjustResize|stateHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -397,6 +397,10 @@ public final class ThemeUtils {
             lp.flags &= ~WindowManager.LayoutParams.FLAG_DIM_BEHIND;
             lpDirty = true;
         }
+        if (lp.dimAmount != 0f) {
+            lp.dimAmount = 0f;
+            lpDirty = true;
+        }
 
         boolean needsWallpaperLayer = wallpaperBg || bgAlphaPct < 100;
         boolean blurSupported = false;
@@ -495,6 +499,33 @@ public final class ThemeUtils {
             root.setBackground(null);
         }
         return backdrop;
+    }
+
+    /**
+     * Releases cross-window blur flags/radii when the drawer is hidden or destroyed,
+     * preventing stale self-blur task snapshots and SurfaceControl leaks on ColorOS.
+     */
+    public void clearBlurBehind(Activity activity) {
+        Window window = activity != null ? activity.getWindow() : null;
+        if (window == null) return;
+        WindowManager.LayoutParams lp = window.getAttributes();
+        boolean lpDirty = false;
+        if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0) {
+            lp.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            lpDirty = true;
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            try { window.setBackgroundBlurRadius(0); } catch (Throwable ignored) {}
+            try {
+                if (lp.getBlurBehindRadius() != 0) {
+                    lp.setBlurBehindRadius(0);
+                    lpDirty = true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (lpDirty) {
+            try { window.setAttributes(lp); } catch (Throwable ignored) {}
+        }
     }
 
     public int dialogThemeRes() {
