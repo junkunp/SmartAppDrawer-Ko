@@ -42,6 +42,7 @@ public class PrefsStore {
     public static final String K_GLASS_FROST = "glass_frost";
     public static final String K_BG_ALPHA = "bg_alpha"; // 0..100
     public static final String K_WALLPAPER_BG = "wallpaper_bg";
+    public static final String K_CUSTOM_WALLPAPER = "custom_wallpaper_enabled";
     public static final String K_BLUR_RADIUS = "blur_radius";
     public static final String K_HIDE_NAMES = "hide_names";
     public static final String K_HIDE_TAB_COUNTS = "hide_tab_counts";
@@ -69,6 +70,7 @@ public class PrefsStore {
     public static final String DEFAULT_APP_ICON_PACK = "";
     public static final int DEFAULT_BG_ALPHA = 100;
     public static final boolean DEFAULT_WALLPAPER_BG = false;
+    public static final boolean DEFAULT_CUSTOM_WALLPAPER = false;
     public static final int DEFAULT_BLUR_RADIUS = 48;
     public static final boolean DEFAULT_HIDE_NAMES = false;
     public static final boolean DEFAULT_HIDE_TAB_COUNTS = false;
@@ -166,6 +168,9 @@ public class PrefsStore {
     public int getFrost() { return clamp(prefs.getInt(K_GLASS_FROST, DEFAULT_GLASS_FROST), 0, 100); }
     public int getBgAlpha() { return clamp(prefs.getInt(K_BG_ALPHA, DEFAULT_BG_ALPHA), 0, 100); }
     public boolean isWallpaperBg() { return prefs.getBoolean(K_WALLPAPER_BG, DEFAULT_WALLPAPER_BG); }
+    public boolean isCustomWallpaperEnabled() { return prefs.getBoolean(K_CUSTOM_WALLPAPER, DEFAULT_CUSTOM_WALLPAPER); }
+    public void setCustomWallpaperEnabled(boolean enabled) { prefs.edit().putBoolean(K_CUSTOM_WALLPAPER, enabled).apply(); }
+    public void setBgAlpha(int alphaPct) { prefs.edit().putInt(K_BG_ALPHA, clamp(alphaPct, 0, 100)).apply(); }
     public int getBlurRadius() { return clamp(prefs.getInt(K_BLUR_RADIUS, DEFAULT_BLUR_RADIUS), 0, 120); }
     public boolean isHideNames() { return prefs.getBoolean(K_HIDE_NAMES, DEFAULT_HIDE_NAMES); }
     public boolean isHideTabCounts() { return prefs.getBoolean(K_HIDE_TAB_COUNTS, DEFAULT_HIDE_TAB_COUNTS); }
@@ -255,6 +260,7 @@ public class PrefsStore {
                 DEFAULT_HIDE_TAB_COUNTS, DEFAULT_TAB_DISPLAY_MODE, DEFAULT_THEME_MODE,
                 DEFAULT_GRID_COLS, DEFAULT_HIDE_EMPTY_CATS);
         setAppCardAndPack(DEFAULT_APP_CARD_STYLE, DEFAULT_APP_CARD_ALPHA, DEFAULT_APP_ICON_PACK);
+        setCustomWallpaperEnabled(DEFAULT_CUSTOM_WALLPAPER);
     }
 
     // Remote rules sync metadata (manual-only, zero background network)

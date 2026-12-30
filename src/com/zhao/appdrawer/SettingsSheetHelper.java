@@ -271,19 +271,54 @@ final class SettingsSheetHelper {
         SeekBar bgAlphaBar = new SeekBar(activity);
         bgAlphaBar.setMax(100);
         bgAlphaBar.setProgress(prefs.getBgAlpha());
-        glassCard.addView(sliderHeader(activity, th, "背景不透明度（<100% 透出桌面壁纸）", bgAlphaVal));
+        glassCard.addView(sliderHeader(activity, th, "背景不透明度（<100% 透出壁纸）", bgAlphaVal));
         glassCard.addView(bgAlphaBar);
 
-        Switch wallpaperSw = styledSwitch(activity, th, "桌面壁纸实时模糊（Android 12+）", prefs.isWallpaperBg());
+        // Local offline StackBlur wallpaper (recommended: 100% stable across Android 8–15 & ColorOS)
+        final boolean hasCustomWall = WallpaperBlurHelper.exists(activity);
+        final boolean[] customWallDraft = { prefs.isCustomWallpaperEnabled() && hasCustomWall };
+
+        TextView customWallStatus = subText(activity, th, customWallDraft[0]
+                ? "本地模糊壁纸：已启用（离线渲染 · 零黑底 / 不掉模糊）"
+                : "本地模糊壁纸：未启用（推荐选一张图，全机型 120Hz 稳定）");
+        customWallStatus.setPadding(0, th.dp(activity, 8), 0, th.dp(activity, 6));
+        glassCard.addView(customWallStatus);
+
+        LinearLayout wallBtnRow = new LinearLayout(activity);
+        wallBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView pickWallBtn = ghostButton(activity, th,
+                hasCustomWall ? "更换本地壁纸" : "选择本地壁纸（推荐）", th.colorAccent);
+        pickWallBtn.setOnClickListener(v -> {
+            dialog.dismiss();
+            host.requestPickCustomWallpaper();
+        });
+        LinearLayout.LayoutParams pwLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f);
+        if (hasCustomWall) pwLp.rightMargin = th.dp(activity, 8);
+        wallBtnRow.addView(pickWallBtn, pwLp);
+
+        if (hasCustomWall) {
+            TextView clearWallBtn = ghostButton(activity, th, "清除壁纸", th.colorDanger);
+            clearWallBtn.setOnClickListener(v -> {
+                dialog.dismiss();
+                host.clearCustomWallpaper();
+            });
+            wallBtnRow.addView(clearWallBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f));
+        }
+        glassCard.addView(wallBtnRow);
+
+        Switch wallpaperSw = styledSwitch(activity, th, "系统实时壁纸透明（部分 ROM 不保留模糊）", prefs.isWallpaperBg());
         glassCard.addView(wallpaperSw);
 
         TextView blurVal = valueBadge(activity, th, prefs.getBlurRadius() + "px");
         SeekBar blurBar = new SeekBar(activity);
         blurBar.setMax(120);
         blurBar.setProgress(prefs.getBlurRadius());
-        blurBar.setEnabled(prefs.isWallpaperBg() && Build.VERSION.SDK_INT >= 31);
+        blurBar.setEnabled(customWallDraft[0] || (prefs.isWallpaperBg() && Build.VERSION.SDK_INT >= 31));
         glassCard.addView(sliderHeader(activity, th,
-                Build.VERSION.SDK_INT >= 31 ? "壁纸模糊半径" : "壁纸模糊半径（需 Android 12+）", blurVal));
+                customWallDraft[0]
+                        ? "壁纸模糊半径（本地离线高斯模糊）"
+                        : (Build.VERSION.SDK_INT >= 31 ? "壁纸模糊半径（系统实时 · 视 ROM 支持）" : "壁纸模糊半径（选本地壁纸后可用）"),
+                blurVal));
         glassCard.addView(blurBar);
         pLook.addView(glassCard);
 
@@ -324,7 +359,8 @@ final class SettingsSheetHelper {
             boolean he = hideEmptySw.isChecked();
             int colPos = colsSpinner.getSelectedItemPosition();
 
-            boolean isBest = g == PrefsStore.DEFAULT_GLASS_ON
+            boolean isBest = !customWallDraft[0]
+                    && g == PrefsStore.DEFAULT_GLASS_ON
                     && f == PrefsStore.DEFAULT_GLASS_FROST
                     && ba == PrefsStore.DEFAULT_BG_ALPHA
                     && w == PrefsStore.DEFAULT_WALLPAPER_BG
@@ -336,19 +372,22 @@ final class SettingsSheetHelper {
                     && aca == PrefsStore.DEFAULT_APP_CARD_ALPHA
                     && he == PrefsStore.DEFAULT_HIDE_EMPTY_CATS
                     && colPos == 0;
-            boolean isWall = g && f == 54 && ba == 58 && w && b == 48 && acs == 0 && aca == 28 && !hn && !htc && he && colPos == 0;
-            boolean isFlat = !g && ba == 100 && !w && acs == 0 && aca == 100 && !hn && !htc && he && colPos == 0;
+            boolean isWall = !customWallDraft[0] && g && f == 54 && ba == 58 && w && b == 48 && acs == 0 && aca == 28 && !hn && !htc && he && colPos == 0;
+            boolean isFlat = !customWallDraft[0] && !g && ba == 100 && !w && acs == 0 && aca == 100 && !hn && !htc && he && colPos == 0;
 
             stylePresetChip(activity, th, pBest, isBest);
             stylePresetChip(activity, th, pWall, isWall);
             stylePresetChip(activity, th, pFlat, isFlat);
-            if (isBest) presetStatus.setText("当前挡位：锤子宫格 · 默认推荐");
+            if (customWallDraft[0]) presetStatus.setText("当前挡位：本地离线模糊壁纸（稳定 120Hz）");
+            else if (isBest) presetStatus.setText("当前挡位：锤子宫格 · 默认推荐");
             else if (isWall) presetStatus.setText("当前挡位：壁纸透视毛玻璃");
             else if (isFlat) presetStatus.setText("当前挡位：极简纯净（实心瓷砖）");
             else presetStatus.setText("当前挡位：自定义");
         };
 
         Runnable applyBestPreset = () -> {
+            customWallDraft[0] = false;
+            customWallStatus.setText("本地模糊壁纸：未启用（点击保存生效）");
             themeSpinner.setSelection(PrefsStore.DEFAULT_THEME_MODE);
             glassSw.setChecked(PrefsStore.DEFAULT_GLASS_ON);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
@@ -362,11 +401,13 @@ final class SettingsSheetHelper {
             tabDisplaySpinner.setSelection(PrefsStore.DEFAULT_TAB_DISPLAY_MODE);
             hideEmptySw.setChecked(PrefsStore.DEFAULT_HIDE_EMPTY_CATS);
             colsSpinner.setSelection(0);
+            blurBar.setEnabled(wallpaperSw.isChecked() && Build.VERSION.SDK_INT >= 31);
             refreshPresetState.run();
         };
-
         pBest.setOnClickListener(v -> applyBestPreset.run());
         pWall.setOnClickListener(v -> {
+            customWallDraft[0] = false;
+            customWallStatus.setText("本地模糊壁纸：未启用（点击保存生效）");
             glassSw.setChecked(true);
             frostBar.setProgress(54);
             appCardStyleSpinner.setSelection(0);
@@ -378,9 +419,12 @@ final class SettingsSheetHelper {
             hideTabCountsSw.setChecked(false);
             hideEmptySw.setChecked(true);
             colsSpinner.setSelection(0);
+            blurBar.setEnabled(Build.VERSION.SDK_INT >= 31);
             refreshPresetState.run();
         });
         pFlat.setOnClickListener(v -> {
+            customWallDraft[0] = false;
+            customWallStatus.setText("本地模糊壁纸：未启用（点击保存生效）");
             glassSw.setChecked(false);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
             appCardStyleSpinner.setSelection(0);
@@ -392,6 +436,7 @@ final class SettingsSheetHelper {
             hideTabCountsSw.setChecked(false);
             hideEmptySw.setChecked(true);
             colsSpinner.setSelection(0);
+            blurBar.setEnabled(false);
             refreshPresetState.run();
         });
         resetVisualBtn.setOnClickListener(v -> {
@@ -400,7 +445,10 @@ final class SettingsSheetHelper {
         });
 
         glassSw.setOnCheckedChangeListener((b, c) -> { frostBar.setEnabled(c); refreshPresetState.run(); });
-        wallpaperSw.setOnCheckedChangeListener((b, c) -> { blurBar.setEnabled(c && Build.VERSION.SDK_INT >= 31); refreshPresetState.run(); });
+        wallpaperSw.setOnCheckedChangeListener((b, c) -> {
+            blurBar.setEnabled(customWallDraft[0] || (c && Build.VERSION.SDK_INT >= 31));
+            refreshPresetState.run();
+        });
         hideNamesSw.setOnCheckedChangeListener((b, c) -> refreshPresetState.run());
         hideTabCountsSw.setOnCheckedChangeListener((b, c) -> refreshPresetState.run());
         hideEmptySw.setOnCheckedChangeListener((b, c) -> refreshPresetState.run());
@@ -749,6 +797,7 @@ final class SettingsSheetHelper {
                     themeSpinner.getSelectedItemPosition(),
                     cols,
                     hideEmptySw.isChecked());
+            prefs.setCustomWallpaperEnabled(customWallDraft[0]);
 
             int packSel = iconPackSpinner.getSelectedItemPosition();
             String newPack = (packSel >= 0 && packSel < packPkgs.size()) ? packPkgs.get(packSel) : "";

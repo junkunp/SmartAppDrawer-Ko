@@ -362,6 +362,13 @@ public final class ThemeUtils {
 
     public Drawable applyWindowStyle(Activity activity, View root, boolean glassOn, int bgAlphaPct,
                                      boolean wallpaperBg, int blurRadius, boolean crossWindowBlurActive) {
+        return applyWindowStyle(activity, root, glassOn, bgAlphaPct, wallpaperBg, blurRadius,
+                crossWindowBlurActive, null);
+    }
+
+    public Drawable applyWindowStyle(Activity activity, View root, boolean glassOn, int bgAlphaPct,
+                                     boolean wallpaperBg, int blurRadius, boolean crossWindowBlurActive,
+                                     android.graphics.Bitmap customWallpaper) {
         Window window = activity.getWindow();
         if (window == null) return null;
 
@@ -400,6 +407,42 @@ public final class ThemeUtils {
         if (lp.dimAmount != 0f) {
             lp.dimAmount = 0f;
             lpDirty = true;
+        }
+
+        // Priority 1: Local offline StackBlur custom wallpaper (100% opaque, zero OEM blur bugs!)
+        if (customWallpaper != null && !customWallpaper.isRecycled()) {
+            if (lp.format != PixelFormat.OPAQUE) {
+                lp.format = PixelFormat.OPAQUE;
+                lpDirty = true;
+            }
+            if ((lp.flags & WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) != 0) {
+                lp.flags &= ~WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
+                lpDirty = true;
+            }
+            if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0) {
+                lp.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                lpDirty = true;
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                window.setBackgroundBlurRadius(0);
+                if (lp.getBlurBehindRadius() != 0) {
+                    lp.setBlurBehindRadius(0);
+                    lpDirty = true;
+                }
+            }
+            if (lpDirty) {
+                window.setAttributes(lp);
+            }
+            int a = Math.round(Math.max(0, Math.min(100, bgAlphaPct)) * 2.55f);
+            int tint = night
+                    ? Color.argb(a, 14, 20, 34)
+                    : Color.argb(a, 232, 238, 246);
+            Drawable wallBackdrop = new WallpaperBlurHelper.CenterCropTintDrawable(customWallpaper, tint);
+            window.setBackgroundDrawable(wallBackdrop);
+            if (root.getBackground() != null) {
+                root.setBackground(null);
+            }
+            return wallBackdrop;
         }
 
         boolean needsWallpaperLayer = wallpaperBg || bgAlphaPct < 100;

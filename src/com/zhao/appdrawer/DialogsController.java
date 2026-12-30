@@ -64,6 +64,8 @@ final class DialogsController {
         void triggerAiClassify();
         void runLocalRuleReclassify();
         void requestPickCategoryIcon(String catName);
+        void requestPickCustomWallpaper();
+        void clearCustomWallpaper();
         void clearIconCache();
     }
 

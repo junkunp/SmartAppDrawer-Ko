@@ -79,6 +79,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private static final int REQ_EXPORT_JSON = 2001;
     private static final int REQ_IMPORT_JSON = 2002;
     private static final int REQ_PICK_CAT_ICON = 2003;
+    private static final int REQ_PICK_WALLPAPER = 2004;
     private static final int AI_BATCH_SIZE = 30;
     private static final int AI_CONCURRENCY = 3;
     private static final int AI_MODE_ONLY_OTHER = 0;
@@ -107,6 +108,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private String lastWindowStyleKey = "";
     private boolean crossWindowBlurActive = true;
     private Object blurListenerObj;
+    private volatile Bitmap customWallpaperBmp;
+    private volatile int customWallpaperBlurPx = -1;
+    private int wallpaperReqGen;
 
     // UI references for in-place styling without destroying scroll/focus state
     private ClearRootLayout root;
@@ -167,6 +171,16 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
             } catch (Throwable ignored) {}
         }
+        if (prefs.isCustomWallpaperEnabled() && WallpaperBlurHelper.exists(this)) {
+            int blurPx = prefs.getBlurRadius();
+            Bitmap cached = WallpaperBlurHelper.loadCachedOnly(this, blurPx);
+            if (cached != null) {
+                customWallpaperBmp = cached;
+                customWallpaperBlurPx = blurPx;
+            } else {
+                reloadCustomWallpaperAsync(blurPx);
+            }
+        }
         applyThemeAndStylesInPlace();
         registerPkgReceiver();
 
@@ -188,7 +202,8 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @Override
     public void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (prefs != null && prefs.isWallpaperBg() && prefs.getBlurRadius() > 0 && Build.VERSION.SDK_INT >= 31) {
+        if (prefs != null && !prefs.isCustomWallpaperEnabled()
+                && prefs.isWallpaperBg() && prefs.getBlurRadius() > 0 && Build.VERSION.SDK_INT >= 31) {
             try {
                 crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
                 syncWindowStyle(true);
@@ -248,6 +263,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     @SuppressWarnings("unchecked")
     @Override
     protected void onDestroy() {
+        customWallpaperBmp = null;
         if (theme != null) {
             theme.clearBlurBehind(this);
         }
@@ -315,6 +331,33 @@ public class MainActivity extends Activity implements DialogsController.Host {
                     }
                 });
             }, "save-cat-icon").start();
+        } else if (requestCode == REQ_PICK_WALLPAPER) {
+            final int gen = ++wallpaperReqGen;
+            final int blurPx = prefs.getBlurRadius();
+            toast("正在处理本地模糊壁纸…");
+            new Thread(() -> {
+                boolean ok = WallpaperBlurHelper.saveSourceFromUri(this, uri);
+                Bitmap bmp = ok ? WallpaperBlurHelper.loadOrRender(this, blurPx) : null;
+                runOnUiThread(() -> {
+                    if (!isAlive() || gen != wallpaperReqGen) return;
+                    if (ok && bmp != null) {
+                        prefs.setCustomWallpaperEnabled(true);
+                        boolean lowered = false;
+                        if (prefs.getBgAlpha() >= 90) {
+                            prefs.setBgAlpha(24);
+                            lowered = true;
+                        }
+                        customWallpaperBmp = bmp;
+                        customWallpaperBlurPx = blurPx;
+                        onAppearanceChanged();
+                        toast(lowered
+                                ? "已启用本地离线模糊壁纸（背景已设为 24% 透出）"
+                                : "已启用本地离线模糊壁纸（稳定不掉模糊）");
+                    } else {
+                        toast("壁纸图片读取失败，请换一张重试（上限 24MB）");
+                    }
+                });
+            }, "save-wallpaper").start();
         }
     }
 
@@ -661,15 +704,20 @@ public class MainActivity extends Activity implements DialogsController.Host {
         int bgAlpha = prefs.getBgAlpha();
         boolean wall = prefs.isWallpaperBg();
         int blur = prefs.getBlurRadius();
+        Bitmap activeWall = (prefs.isCustomWallpaperEnabled()
+                && customWallpaperBmp != null && !customWallpaperBmp.isRecycled())
+                ? customWallpaperBmp : null;
         String key = (theme.night ? "1" : "0") + "|" + (glass ? "1" : "0") + "|"
-                + bgAlpha + "|" + (wall ? "1" : "0") + "|" + blur + "|" + (crossWindowBlurActive ? "1" : "0");
+                + bgAlpha + "|" + (wall ? "1" : "0") + "|" + blur + "|"
+                + (crossWindowBlurActive ? "1" : "0") + "|"
+                + (activeWall != null ? ("CW" + customWallpaperBlurPx + "@" + System.identityHashCode(activeWall)) : "CW0");
         if (!force && key.equals(lastWindowStyleKey)) {
             return;
         }
         lastWindowStyleKey = key;
-        boolean translucent = wall || bgAlpha < 100;
-        Drawable bg = theme.applyWindowStyle(this, root, glass, bgAlpha, wall, blur, crossWindowBlurActive);
-        root.setBackdrop(bg, translucent);
+        boolean translucent = (activeWall == null) && (wall || bgAlpha < 100);
+        Drawable bg = theme.applyWindowStyle(this, root, glass, bgAlpha, wall, blur, crossWindowBlurActive, activeWall);
+        root.setBackdrop(activeWall != null ? null : bg, translucent);
     }
 
     private void applyThemeAndStylesInPlace() {
@@ -1465,6 +1513,12 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
     @Override
     public void onAppearanceChanged() {
+        if (prefs.isCustomWallpaperEnabled() && WallpaperBlurHelper.exists(this)) {
+            int blurPx = prefs.getBlurRadius();
+            if (customWallpaperBmp == null || customWallpaperBlurPx != blurPx) {
+                reloadCustomWallpaperAsync(blurPx);
+            }
+        }
         applyThemeAndStylesInPlace();
         CategoryWidgetProvider.refreshAll(this);
     }
@@ -1535,6 +1589,49 @@ public class MainActivity extends Activity implements DialogsController.Host {
             pendingIconCatName = null;
             toast("无法打开系统相册");
         }
+    }
+
+    @Override
+    public void requestPickCustomWallpaper() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        try {
+            startActivityForResult(intent, REQ_PICK_WALLPAPER);
+        } catch (Throwable e) {
+            toast("无法打开系统相册");
+        }
+    }
+
+    @Override
+    public void clearCustomWallpaper() {
+        wallpaperReqGen++;
+        prefs.setCustomWallpaperEnabled(false);
+        customWallpaperBmp = null;
+        customWallpaperBlurPx = -1;
+        new Thread(() -> WallpaperBlurHelper.clear(this), "clear-wallpaper").start();
+        onAppearanceChanged();
+        toast("已清除本地模糊壁纸");
+    }
+
+    private void reloadCustomWallpaperAsync(final int blurPx) {
+        final int gen = ++wallpaperReqGen;
+        new Thread(() -> {
+            Bitmap bmp = WallpaperBlurHelper.loadOrRender(this, blurPx);
+            runOnUiThread(() -> {
+                if (!isAlive() || gen != wallpaperReqGen || !prefs.isCustomWallpaperEnabled()) return;
+                if (bmp != null) {
+                    customWallpaperBmp = bmp;
+                    customWallpaperBlurPx = blurPx;
+                    syncWindowStyle(true);
+                } else {
+                    prefs.setCustomWallpaperEnabled(false);
+                    customWallpaperBmp = null;
+                    customWallpaperBlurPx = -1;
+                    syncWindowStyle(true);
+                }
+            });
+        }, "render-wallpaper").start();
     }
 
     private int dp(float v) { return theme.dp(this, v); }
@@ -1670,7 +1767,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             if (h.boundThemeGen != themeGen) {
                 h.label.setTextColor(theme.colorText);
                 h.label.setTextSize(smartisan ? 11.2f : 11.5f);
-                if (prefs.getAppCardAlpha() < 55 && (prefs.isWallpaperBg() || prefs.getBgAlpha() < 90)) {
+                if (prefs.getAppCardAlpha() < 55 && (prefs.isCustomWallpaperEnabled() || prefs.isWallpaperBg() || prefs.getBgAlpha() < 90)) {
                     h.label.setShadowLayer(2.2f, 0f, 1f, theme.night ? 0xAA000000 : 0x66FFFFFF);
                 } else {
                     h.label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
