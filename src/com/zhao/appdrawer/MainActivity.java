@@ -191,8 +191,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         if (prefs != null && prefs.isWallpaperBg() && prefs.getBlurRadius() > 0 && Build.VERSION.SDK_INT >= 31) {
             try {
                 crossWindowBlurActive = getWindowManager().isCrossWindowBlurEnabled();
-                int effBlur = crossWindowBlurActive ? prefs.getBlurRadius() : 0;
-                getWindow().setBackgroundBlurRadius(effBlur);
+                syncWindowStyle(true);
             } catch (Throwable ignored) {}
         }
     }

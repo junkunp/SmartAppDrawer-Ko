@@ -390,11 +390,12 @@ public final class ThemeUtils {
             }
         }
 
-        // Always clear FLAG_BLUR_BEHIND to avoid double-blur scroll flicker
+        // Never dim behind window
         WindowManager.LayoutParams lp = window.getAttributes();
-        if ((lp.flags & (WindowManager.LayoutParams.FLAG_BLUR_BEHIND | WindowManager.LayoutParams.FLAG_DIM_BEHIND)) != 0) {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        boolean lpDirty = false;
+        if ((lp.flags & WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0) {
+            lp.flags &= ~WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+            lpDirty = true;
         }
 
         boolean needsWallpaperLayer = wallpaperBg || bgAlphaPct < 100;
@@ -407,7 +408,7 @@ public final class ThemeUtils {
         }
         int effBlur = (wallpaperBg && blurSupported && blurRadius > 0) ? blurRadius : 0;
 
-        // If wallpaper blur is requested but temporarily disabled by ROM/power-saver,
+        // If wallpaper blur is requested but disabled by ROM/power-saver,
         // keep a soft readable veil (>= 74%) instead of flashing raw vivid wallpaper.
         int effAlphaPct = bgAlphaPct;
         if (wallpaperBg && blurRadius > 0 && !blurSupported && effAlphaPct < 74) {
@@ -418,19 +419,40 @@ public final class ThemeUtils {
         Drawable backdrop;
         if (needsWallpaperLayer) {
             if (lp.format != PixelFormat.TRANSLUCENT) {
-                window.setFormat(PixelFormat.TRANSLUCENT);
+                lp.format = PixelFormat.TRANSLUCENT;
+                lpDirty = true;
             }
             if ((lp.flags & WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) == 0) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+                lp.flags |= WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
+                lpDirty = true;
             }
+            // Use SurfaceFlinger's FLAG_BLUR_BEHIND + setBlurBehindRadius so blur persists
+            // even when bgAlpha=0% and DecorView windowBackground is transparent (ColorOS fix).
+            // Clear PhoneWindow's setBackgroundBlurRadius to avoid double-blur.
+            if (Build.VERSION.SDK_INT >= 31) {
+                window.setBackgroundBlurRadius(0);
+                if (lp.getBlurBehindRadius() != effBlur) {
+                    lp.setBlurBehindRadius(effBlur);
+                    lpDirty = true;
+                }
+                if (effBlur > 0) {
+                    if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) == 0) {
+                        lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                        lpDirty = true;
+                    }
+                } else if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0) {
+                    lp.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                    lpDirty = true;
+                }
+            }
+            if (lpDirty) {
+                window.setAttributes(lp);
+            }
+
             // Keep Window background strictly TRANSPARENT so backdrop is never double-blended
             Drawable curWinBg = window.getDecorView() != null ? window.getDecorView().getBackground() : null;
             if (!(curWinBg instanceof ColorDrawable) || ((ColorDrawable) curWinBg).getColor() != Color.TRANSPARENT) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            }
-
-            if (Build.VERSION.SDK_INT >= 31) {
-                window.setBackgroundBlurRadius(effBlur);
             }
 
             if (wallpaperBg) {
@@ -445,13 +467,26 @@ public final class ThemeUtils {
             }
         } else {
             if (lp.format != PixelFormat.OPAQUE) {
-                window.setFormat(PixelFormat.OPAQUE);
+                lp.format = PixelFormat.OPAQUE;
+                lpDirty = true;
             }
             if ((lp.flags & WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) != 0) {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+                lp.flags &= ~WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
+                lpDirty = true;
+            }
+            if ((lp.flags & WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0) {
+                lp.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                lpDirty = true;
             }
             if (Build.VERSION.SDK_INT >= 31) {
                 window.setBackgroundBlurRadius(0);
+                if (lp.getBlurBehindRadius() != 0) {
+                    lp.setBlurBehindRadius(0);
+                    lpDirty = true;
+                }
+            }
+            if (lpDirty) {
+                window.setAttributes(lp);
             }
             backdrop = glassOn ? ambientBackground(100) : new ColorDrawable(colorBg);
             window.setBackgroundDrawable(backdrop);
