@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.3"><strong>⬇️ Download APK v2.6.3 (225KB, free &amp; open source)</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8"><strong>⬇️ Download APK v2.6.8 (233KB, free &amp; open source)</strong></a>
 </p>
 
 ---
@@ -89,10 +89,10 @@
 
 ## Download & verification
 
-👉 **[Download the latest APK (v2.6.3)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.3)**
+👉 **[Download the latest APK (v2.6.8)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8)**
 
 - System: **Android 8.0+** (`minSdk 26`, `targetSdk 35`)
-- Current version: `v2.6.3` (`com.zhao.appdrawer`, ~**225KB**, in-place upgrade from `v2.0–v2.5.2`, settings kept)
+- Current version: `v2.6.8` (`com.zhao.appdrawer`, ~**233KB**, in-place upgrade from `v2.0–v2.6.7`, settings kept)
 - Official release signing certificate SHA-256:
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
@@ -111,8 +111,9 @@ export APP_KS_ALIAS="appdrawer"   # optional, default appdrawer
 
 ## Roadmap
 
-### Done (v2.6.3)
-- [x] **Offline StackBlur wallpaper, 120Hz crossfade & ClearGridView (v2.6.0–v2.6.3)**: zero-dep, permission-free `WallpaperBlurHelper` (~11ms StackBlur), in-place 220ms `CrossfadeBackgroundDrawable`, and `ClearGridView` per-frame `PorterDuff.Mode.SRC` clear eliminating immediate-scroll double-icon ghosting
+### Done (v2.6.8)
+- [x] **Pure-Transparent preset, shared local wallpaper & 4-step onboarding (v2.6.4–v2.6.8)**: added zero-mask / zero-border `纯透壁纸` preset with dark-shadowed white labels; upgraded `WallpaperBlurHelper` into a unified opaque engine shared across `壁纸透视` (StackBlur) and `纯透壁纸` (sharp original) so one pick works across all presets with zero ColorOS ghosting/black-halo flashes; replaced legacy dialogs with a modern 4-step bottom-sheet `OnboardingSheetHelper`
+- [x] **Offline StackBlur wallpaper, 120Hz crossfade & ClearGridView (v2.6.0–v2.6.3)**: zero-dep, permission-free `WallpaperBlurHelper` (~11ms StackBlur), in-place 220ms `CrossfadeBackgroundDrawable`, and `ClearGridView` per-frame clear eliminating immediate-scroll double-icon ghosting
 - [x] **SplashScreen & ghost-free transitions (v2.5.1–v2.5.6)**: `ClearRootLayout` (`PorterDuff.Mode.SRC` / `CLEAR`), transparent Android 12+ SplashScreen, and permanent removal of `FLAG_BLUR_BEHIND`
 - [x] **Modular 4-tab grouped card Settings & More Tools bottom sheets (v2.5.0)**: extracted `SettingsSheetHelper`
 - [x] Pure native Java 11, zero dependencies; Google four-color vector icons, double frosted glass

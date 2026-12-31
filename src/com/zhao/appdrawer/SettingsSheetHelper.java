@@ -198,9 +198,11 @@ final class SettingsSheetHelper {
 
         TextView pBest = presetChip(activity, th, "锤子宫格");
         TextView pWall = presetChip(activity, th, "壁纸透视");
+        TextView pPure = presetChip(activity, th, "纯透壁纸");
         TextView pFlat = presetChip(activity, th, "极简纯净");
         presetRow.addView(pBest, chipLp(activity, th, true));
         presetRow.addView(pWall, chipLp(activity, th, true));
+        presetRow.addView(pPure, chipLp(activity, th, true));
         presetRow.addView(pFlat, chipLp(activity, th, false));
 
         presetCard.addView(fieldLabel(activity, th, "浅色 / 深色模式"));
@@ -274,13 +276,15 @@ final class SettingsSheetHelper {
         glassCard.addView(sliderHeader(activity, th, "背景不透明度（<100% 透出壁纸）", bgAlphaVal));
         glassCard.addView(bgAlphaBar);
 
-        // Local offline StackBlur wallpaper (recommended: 100% stable across Android 8–15 & ColorOS)
+        // Local offline StackBlur wallpaper (shared across 壁纸透视 & 纯透壁纸; 100% opaque, zero glitches)
         final boolean hasCustomWall = WallpaperBlurHelper.exists(activity);
         final boolean[] customWallDraft = { prefs.isCustomWallpaperEnabled() && hasCustomWall };
 
         TextView customWallStatus = subText(activity, th, customWallDraft[0]
-                ? "本地模糊壁纸：已启用（离线渲染 · 零黑底 / 不掉模糊）"
-                : "本地模糊壁纸：未启用（推荐选一张图，全机型 120Hz 稳定）");
+                ? "本地壁纸：已启用（壁纸透视 / 纯透通用，零残影 / 零黑底）"
+                : (hasCustomWall
+                    ? "本地壁纸：已缓存（切到壁纸透视 / 纯透自动复用，无需重选）"
+                    : "本地壁纸：未选择（选一次图全预设通用，彻底去桌面残影与黑底）"));
         customWallStatus.setPadding(0, th.dp(activity, 8), 0, th.dp(activity, 6));
         glassCard.addView(customWallStatus);
 
@@ -372,22 +376,40 @@ final class SettingsSheetHelper {
                     && aca == PrefsStore.DEFAULT_APP_CARD_ALPHA
                     && he == PrefsStore.DEFAULT_HIDE_EMPTY_CATS
                     && colPos == 0;
-            boolean isWall = !customWallDraft[0] && g && f == 54 && ba == 58 && w && b == 48 && acs == 0 && aca == 28 && !hn && !htc && he && colPos == 0;
+            boolean isWall = g && f == 54 && ba == 58 && (customWallDraft[0] || w) && b == 48 && acs == 0 && aca == 28 && !hn && !htc && he && colPos == 0;
+            boolean isPure = !g && ba == 0 && (customWallDraft[0] || w) && b == 0 && acs == 0 && aca == 0 && !hn && !htc && he && colPos == 0;
             boolean isFlat = !customWallDraft[0] && !g && ba == 100 && !w && acs == 0 && aca == 100 && !hn && !htc && he && colPos == 0;
 
             stylePresetChip(activity, th, pBest, isBest);
             stylePresetChip(activity, th, pWall, isWall);
+            stylePresetChip(activity, th, pPure, isPure);
             stylePresetChip(activity, th, pFlat, isFlat);
-            if (customWallDraft[0]) presetStatus.setText("当前挡位：本地离线模糊壁纸（稳定 120Hz）");
-            else if (isBest) presetStatus.setText("当前挡位：锤子宫格 · 默认推荐");
-            else if (isWall) presetStatus.setText("当前挡位：壁纸透视毛玻璃");
-            else if (isFlat) presetStatus.setText("当前挡位：极简纯净（实心瓷砖）");
-            else presetStatus.setText("当前挡位：自定义");
+            if (isBest) {
+                presetStatus.setText("当前挡位：锤子宫格 · 默认推荐");
+            } else if (isWall) {
+                presetStatus.setText(customWallDraft[0]
+                        ? "当前挡位：壁纸透视（本地离线模糊 · 零残影 / 零黑底）"
+                        : "当前挡位：壁纸透视（系统壁纸 · 选本地壁纸更稳）");
+            } else if (isPure) {
+                presetStatus.setText(customWallDraft[0]
+                        ? "当前挡位：纯透壁纸（本地原图 · 零残影 / 零蒙版）"
+                        : "当前挡位：纯透壁纸（系统壁纸 · 选本地壁纸彻底去残影）");
+            } else if (isFlat) {
+                presetStatus.setText("当前挡位：极简纯净（实心瓷砖）");
+            } else if (customWallDraft[0]) {
+                presetStatus.setText("当前挡位：自定义（本地共享壁纸）");
+            } else {
+                presetStatus.setText("当前挡位：自定义");
+            }
+            customWallStatus.setText(customWallDraft[0]
+                    ? "本地壁纸：已启用（壁纸透视 / 纯透通用，零残影 / 零黑底）"
+                    : (hasCustomWall
+                        ? "本地壁纸：已缓存（切到壁纸透视 / 纯透自动复用，无需重选）"
+                        : "本地壁纸：未选择（选一次图全预设通用，彻底去桌面残影与黑底）"));
         };
 
         Runnable applyBestPreset = () -> {
             customWallDraft[0] = false;
-            customWallStatus.setText("本地模糊壁纸：未启用（点击保存生效）");
             themeSpinner.setSelection(PrefsStore.DEFAULT_THEME_MODE);
             glassSw.setChecked(PrefsStore.DEFAULT_GLASS_ON);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
@@ -406,8 +428,7 @@ final class SettingsSheetHelper {
         };
         pBest.setOnClickListener(v -> applyBestPreset.run());
         pWall.setOnClickListener(v -> {
-            customWallDraft[0] = false;
-            customWallStatus.setText("本地模糊壁纸：未启用（点击保存生效）");
+            customWallDraft[0] = hasCustomWall;
             glassSw.setChecked(true);
             frostBar.setProgress(54);
             appCardStyleSpinner.setSelection(0);
@@ -419,12 +440,27 @@ final class SettingsSheetHelper {
             hideTabCountsSw.setChecked(false);
             hideEmptySw.setChecked(true);
             colsSpinner.setSelection(0);
-            blurBar.setEnabled(Build.VERSION.SDK_INT >= 31);
+            blurBar.setEnabled(hasCustomWall || Build.VERSION.SDK_INT >= 31);
+            refreshPresetState.run();
+        });
+        pPure.setOnClickListener(v -> {
+            customWallDraft[0] = hasCustomWall;
+            glassSw.setChecked(false);
+            frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
+            appCardStyleSpinner.setSelection(0);
+            appCardAlphaBar.setProgress(0);
+            bgAlphaBar.setProgress(0);
+            wallpaperSw.setChecked(true);
+            blurBar.setProgress(0);
+            hideNamesSw.setChecked(false);
+            hideTabCountsSw.setChecked(false);
+            hideEmptySw.setChecked(true);
+            colsSpinner.setSelection(0);
+            blurBar.setEnabled(hasCustomWall || Build.VERSION.SDK_INT >= 31);
             refreshPresetState.run();
         });
         pFlat.setOnClickListener(v -> {
             customWallDraft[0] = false;
-            customWallStatus.setText("本地模糊壁纸：未启用（点击保存生效）");
             glassSw.setChecked(false);
             frostBar.setProgress(PrefsStore.DEFAULT_GLASS_FROST);
             appCardStyleSpinner.setSelection(0);
@@ -1325,16 +1361,17 @@ final class SettingsSheetHelper {
     private static TextView presetChip(Activity a, ThemeUtils th, String text) {
         TextView tv = new TextView(a);
         tv.setText(text);
-        tv.setTextSize(12.5f);
+        tv.setTextSize(11.5f);
         tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(th.dp(a, 6), th.dp(a, 8), th.dp(a, 6), th.dp(a, 8));
+        tv.setPadding(th.dp(a, 4), th.dp(a, 8), th.dp(a, 4), th.dp(a, 8));
         return tv;
     }
 
     private static LinearLayout.LayoutParams chipLp(Activity a, ThemeUtils th, boolean gapRight) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        if (gapRight) lp.rightMargin = th.dp(a, 7);
+        if (gapRight) lp.rightMargin = th.dp(a, 5);
         return lp;
     }
 

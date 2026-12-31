@@ -13,6 +13,7 @@
          so WindowManager keeps the live wallpaper surface bound from frame 0 instead of falling back
          to black or a stale task snapshot behind transparent pixels / FLAG_BLUR_BEHIND. -->
     <style name="Theme.AppDrawer.Main" parent="Theme.AppDrawer">
+        <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:backgroundDimEnabled">false</item>

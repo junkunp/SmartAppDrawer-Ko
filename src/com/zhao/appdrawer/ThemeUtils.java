@@ -411,6 +411,9 @@ public final class ThemeUtils {
 
         // Priority 1: Local offline StackBlur custom wallpaper (100% opaque, zero OEM blur bugs!)
         if (customWallpaper != null && !customWallpaper.isRecycled()) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                try { activity.setTranslucent(false); } catch (Throwable ignored) {}
+            }
             if (lp.format != PixelFormat.OPAQUE) {
                 lp.format = PixelFormat.OPAQUE;
                 lpDirty = true;
@@ -457,6 +460,7 @@ public final class ThemeUtils {
 
         // If wallpaper blur is requested but disabled by ROM/power-saver,
         // keep a soft readable veil (>= 74%) instead of flashing raw vivid wallpaper.
+        // Note: blurRadius == 0 (e.g. "纯透壁纸") intentionally keeps effAlphaPct untouched (0%).
         int effAlphaPct = bgAlphaPct;
         if (wallpaperBg && blurRadius > 0 && !blurSupported && effAlphaPct < 74) {
             effAlphaPct = 74;
@@ -465,6 +469,9 @@ public final class ThemeUtils {
 
         Drawable backdrop;
         if (needsWallpaperLayer) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                try { activity.setTranslucent(true); } catch (Throwable ignored) {}
+            }
             if (lp.format != PixelFormat.TRANSLUCENT) {
                 lp.format = PixelFormat.TRANSLUCENT;
                 lpDirty = true;
@@ -498,16 +505,23 @@ public final class ThemeUtils {
             }
 
             if (wallpaperBg) {
-                int baseColor = night
-                        ? Color.argb(a, 14, 20, 34)
-                        : Color.argb(a, 232, 238, 246);
-                backdrop = new ColorDrawable(baseColor);
+                if (a <= 0) {
+                    backdrop = new ColorDrawable(Color.TRANSPARENT);
+                } else {
+                    int baseColor = night
+                            ? Color.argb(a, 14, 20, 34)
+                            : Color.argb(a, 232, 238, 246);
+                    backdrop = new ColorDrawable(baseColor);
+                }
             } else if (glassOn) {
                 backdrop = ambientBackground(effAlphaPct);
             } else {
                 backdrop = new ColorDrawable(Color.argb(a, Color.red(colorBg), Color.green(colorBg), Color.blue(colorBg)));
             }
         } else {
+            if (Build.VERSION.SDK_INT >= 30) {
+                try { activity.setTranslucent(false); } catch (Throwable ignored) {}
+            }
             if (lp.format != PixelFormat.OPAQUE) {
                 lp.format = PixelFormat.OPAQUE;
                 lpDirty = true;

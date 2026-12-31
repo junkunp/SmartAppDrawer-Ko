@@ -151,6 +151,16 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                android.content.SharedPreferences sp = getSharedPreferences(PrefsStore.PREF_NAME, MODE_PRIVATE);
+                boolean wallBg = sp.getBoolean(PrefsStore.K_WALLPAPER_BG, PrefsStore.DEFAULT_WALLPAPER_BG);
+                boolean customWall = sp.getBoolean(PrefsStore.K_CUSTOM_WALLPAPER, false);
+                int bgAlpha = sp.getInt(PrefsStore.K_BG_ALPHA, PrefsStore.DEFAULT_BG_ALPHA);
+                boolean needsTranslucent = !customWall && (wallBg || bgAlpha < 100);
+                setTranslucent(needsTranslucent);
+            } catch (Throwable ignored) {}
+        }
         super.onCreate(savedInstanceState);
         prefs = new PrefsStore(this);
         theme = new ThemeUtils(this, prefs.getThemeMode());
@@ -216,9 +226,49 @@ public class MainActivity extends Activity implements DialogsController.Host {
         }
     }
 
+    private boolean leftToBackground;
+
     private boolean isLocalWallpaperActive() {
         return prefs != null && prefs.isCustomWallpaperEnabled()
                 && customWallpaperBmp != null && !customWallpaperBmp.isRecycled();
+    }
+
+    private boolean isPureWallpaperMode() {
+        if (prefs == null) return false;
+        boolean localPure = isLocalWallpaperActive()
+                && prefs.getBgAlpha() == 0
+                && prefs.getBlurRadius() == 0;
+        boolean sysPure = !prefs.isCustomWallpaperEnabled()
+                && prefs.isWallpaperBg()
+                && prefs.getBgAlpha() == 0
+                && prefs.getBlurRadius() == 0;
+        return localPure || sysPure;
+    }
+
+    /**
+     * Gentle 220ms GPU-property reveal used ONLY for un-picked system-wallpaper fallback mode
+     * to soften ColorOS launcher exit transitions. Never runs on opaque/local-wallpaper modes.
+     */
+    private void playSystemWallEntryReveal() {
+        if (root == null) return;
+        if (isLocalWallpaperActive() || prefs == null || !prefs.isWallpaperBg()) {
+            root.animate().cancel();
+            if (root.getAlpha() != 1f) root.setAlpha(1f);
+            if (root.getScaleX() != 1f) root.setScaleX(1f);
+            if (root.getScaleY() != 1f) root.setScaleY(1f);
+            return;
+        }
+        root.animate().cancel();
+        root.setAlpha(0.84f);
+        root.setScaleX(0.97f);
+        root.setScaleY(0.97f);
+        root.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(220L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2.0f))
+                .start();
     }
 
     @Override
@@ -230,6 +280,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
             } catch (Throwable ignored) {}
         }
         syncWindowStyle(false);
+        if (leftToBackground) {
+            leftToBackground = false;
+            playSystemWallEntryReveal();
+        }
         if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
             toggleEdgeService(true);
         }
@@ -257,6 +311,13 @@ public class MainActivity extends Activity implements DialogsController.Host {
     protected void onStop() {
         // Keep lastWindowStyleKey & window background intact across warm launches so returning
         // to the drawer never triggers a redundant background rebind flash in either mode.
+        leftToBackground = true;
+        if (root != null) {
+            root.animate().cancel();
+            root.setAlpha(1f);
+            root.setScaleX(1f);
+            root.setScaleY(1f);
+        }
         super.onStop();
     }
 
@@ -742,13 +803,24 @@ public class MainActivity extends Activity implements DialogsController.Host {
         boolean glass = prefs.isGlassOn();
         int frost = prefs.getFrost();
         syncWindowStyle(false);
-        titleView.setTextColor(theme.colorText);
+        boolean pureWall = isPureWallpaperMode();
+        float dens = getResources().getDisplayMetrics().density;
+        if (pureWall) {
+            titleView.setTextColor(Color.WHITE);
+            titleView.setShadowLayer(4f * dens, 0f, 1.2f * dens, 0xDD000000);
+            statusView.setTextColor(0xF2FFFFFF);
+            statusView.setShadowLayer(3.5f * dens, 0f, 1f * dens, 0xCC000000);
+        } else {
+            titleView.setTextColor(theme.colorText);
+            titleView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
+            statusView.setTextColor(theme.colorSub);
+            statusView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
+        }
         aiBtn.setBackground(theme.accentGradientPillDrawable(this, 999f, glass));
         moreBtn.setColorFilter(theme.colorText);
         moreBtn.setBackground(theme.glassCircleDrawable(this, glass, frost));
         gearBtn.setColorFilter(theme.colorText);
         gearBtn.setBackground(theme.glassCircleDrawable(this, glass, frost));
-        statusView.setTextColor(theme.colorSub);
         sortChip.setTextColor(theme.colorText);
         sortChip.setBackground(theme.cardDrawable(this, glass, frost, 999f, true));
         searchWrap.setBackground(theme.cardDrawable(this, glass, frost, 24f, false));
@@ -760,8 +832,19 @@ public class MainActivity extends Activity implements DialogsController.Host {
         multiBar.setBackground(theme.cardDrawable(this, glass, frost, 16f, false));
         multiCountView.setTextColor(theme.colorText);
 
+        gridFrame.setBackground(null);
+        grid.setBackground(null);
+        if (railScroll != null) railScroll.setBackground(null);
+        if (chipRow != null) chipRow.setBackground(null);
+
         boolean smartisan = prefs.getAppCardStyle() == 0;
-        if (smartisan) {
+        if (pureWall) {
+            grid.setHorizontalSpacing(smartisan ? 0 : dp(7));
+            grid.setVerticalSpacing(smartisan ? 0 : dp(8));
+            grid.setPadding(smartisan ? 0 : dp(1), smartisan ? 0 : dp(3), smartisan ? 0 : dp(1), dp(14));
+            gridFrame.setClipToOutline(false);
+            gridFrame.setForeground(null);
+        } else if (smartisan) {
             grid.setHorizontalSpacing(0);
             grid.setVerticalSpacing(0);
             grid.setPadding(0, 0, 0, 0);
@@ -1572,7 +1655,13 @@ public class MainActivity extends Activity implements DialogsController.Host {
         if (prefs.isCustomWallpaperEnabled() && WallpaperBlurHelper.exists(this)) {
             int blurPx = prefs.getBlurRadius();
             if (customWallpaperBmp == null || customWallpaperBlurPx != blurPx) {
-                reloadCustomWallpaperAsync(blurPx);
+                Bitmap cached = WallpaperBlurHelper.loadCachedOnly(this, blurPx);
+                if (cached != null) {
+                    customWallpaperBmp = cached;
+                    customWallpaperBlurPx = blurPx;
+                } else {
+                    reloadCustomWallpaperAsync(blurPx);
+                }
             }
         }
         applyThemeAndStylesInPlace();
@@ -1705,6 +1794,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
             boolean smartisan = prefs.getAppCardStyle() == 0;
             int cardAlpha = prefs.getAppCardAlpha();
             boolean glass = prefs.isGlassOn();
+            if (isPureWallpaperMode() && !selected) {
+                return theme.borderlessRipple(smartisan ? 0f : 10f, MainActivity.this);
+            }
             if (smartisan) {
                 return theme.smartisanTileDrawable(MainActivity.this, selected, cardAlpha, glass);
             }
@@ -1821,12 +1913,18 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
             h.label.setText(item.label);
             if (h.boundThemeGen != themeGen) {
-                h.label.setTextColor(theme.colorText);
                 h.label.setTextSize(smartisan ? 11.2f : 11.5f);
-                if (prefs.getAppCardAlpha() < 55 && (prefs.isCustomWallpaperEnabled() || prefs.isWallpaperBg() || prefs.getBgAlpha() < 90)) {
-                    h.label.setShadowLayer(2.2f, 0f, 1f, theme.night ? 0xAA000000 : 0x66FFFFFF);
+                if (isPureWallpaperMode()) {
+                    float dens = getResources().getDisplayMetrics().density;
+                    h.label.setTextColor(Color.WHITE);
+                    h.label.setShadowLayer(3.8f * dens, 0f, 1.2f * dens, 0xE6000000);
                 } else {
-                    h.label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
+                    h.label.setTextColor(theme.colorText);
+                    if (prefs.getAppCardAlpha() < 55 && (prefs.isCustomWallpaperEnabled() || prefs.isWallpaperBg() || prefs.getBgAlpha() < 90)) {
+                        h.label.setShadowLayer(2.2f, 0f, 1f, theme.night ? 0xAA000000 : 0x66FFFFFF);
+                    } else {
+                        h.label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
+                    }
                 }
             }
             int labelVis = hideNames ? View.GONE : View.VISIBLE;

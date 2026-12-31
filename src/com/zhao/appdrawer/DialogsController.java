@@ -258,7 +258,7 @@ final class DialogsController {
                 .show();
     }
 
-    private void openExternalUrl(String url) {
+    void openExternalUrl(String url) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -378,7 +378,7 @@ final class DialogsController {
     // ---- 2.6 Onboarding, Illustrated Guide & Update Checker ----
     void showGuideChooser() {
         String[] items = {
-                "查看 3 步新手引导（应用内速览）",
+                "查看 4 步新手引导（应用内速览）",
                 "打开在线图文教程（含 4 张高清图卡）"
         };
         builder().setTitle("使用教程")
@@ -396,56 +396,7 @@ final class DialogsController {
     }
 
     void showOnboardingGuide(boolean replay) {
-        final String[] titles = {
-                "欢迎使用智能分类抽屉（1/3）",
-                "极速全局搜索 · 回车直启（2/3）",
-                "随时呼出 & 免费 AI 分类（3/3）"
-        };
-        RuleEngine eng = host.getRepo().getRuleEngine();
-        final String[] bodies = {
-                "1. 双引擎：免 Key 秒分类 + 可选 AI\n"
-                        + "内置 " + eng.getCategoryCount() + " 个细分分类、" + eng.getExceptionCount() + " 条精准特例、"
-                        + eng.getTokenCount() + " 条关键词/正则，断网也能秒分类；支持在「⋯ 更多」手动同步最新云端词典。\n\n"
-                        + "2. 一应用多标签（•• 标记）\n"
-                        + "• 长按右侧分类标签：1 秒删除 / 改名 / 合并\n"
-                        + "• 长按任意应用图标：手动多标签 / 置顶 / 隐藏",
-                "• 在任意分类下点击顶部搜索框，输入名称、拼音全拼或首字母（如 zfb）。\n"
-                        + "• 默认跨「全部」未隐藏应用检索，按输入法右下角回车键即可直接打开第一个匹配应用！\n\n"
-                        + "提示：在「⚙ 设置」授权使用情况访问后，「常用 / 最近」排序会更准确。",
-                "• 边缘侧滑把手：在「⚙ 设置」开启后，从右缘往里轻轻一划即可随时呼出（建议顺手点「防后台误杀」）。\n"
-                        + "• 零后台替代：下拉控制中心添加「智能抽屉」磁贴，或添加桌面分类小组件。\n"
-                        + "• AI 精细分类：没填 Key 也能点「✦ AI 分类」查看 1 分钟免费领 Key 指南（硅基流动 / 魔搭 / Gemini）。"
-        };
-        showOnboardingStep(0, titles, bodies, replay);
-    }
-
-    private void showOnboardingStep(int step, String[] titles, String[] bodies, boolean replay) {
-        if (!host.isAlive()) return;
-        PrefsStore prefs = host.getPrefs();
-        AlertDialog.Builder b = builder()
-                .setTitle(titles[step])
-                .setMessage(bodies[step]);
-
-        if (step < titles.length - 1) {
-            b.setPositiveButton("下一步", (d, w) -> showOnboardingStep(step + 1, titles, bodies, replay));
-        } else {
-            b.setPositiveButton("开始使用", (d, w) -> prefs.setOnboardingDone(true));
-        }
-        if (step > 0) {
-            b.setNeutralButton("上一步", (d, w) -> showOnboardingStep(step - 1, titles, bodies, replay));
-        } else {
-            b.setNeutralButton("在线图文教程", (d, w) -> {
-                prefs.setOnboardingDone(true);
-                String repo = activity.getString(R.string.github_repo_url).trim();
-                if (repo.isEmpty()) repo = "https://github.com/feiflyfly/SmartAppDrawer";
-                openExternalUrl(repo + "/blob/main/docs/USER_GUIDE.md");
-            });
-        }
-        if (!replay || step < titles.length - 1) {
-            b.setNegativeButton("跳过", (d, w) -> prefs.setOnboardingDone(true));
-        }
-        b.setOnCancelListener(d -> prefs.setOnboardingDone(true));
-        b.show();
+        OnboardingSheetHelper.show(activity, host, this, replay);
     }
 
     void checkForUpdates() {
