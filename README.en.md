@@ -44,9 +44,9 @@
   <sub>▲ Demo (8.4s loop): <b>① Edge floating window, one tap to open</b> → <b>② Streaming AI breaks up the "Life Services" mess (multi-label)</b> → <b>③ Type <code>zfb</code> to launch Alipay</b></sub>
 </p>
 
-| Home & fine categories | More tools | Settings |
+| Home (Frosted wallpaper + Smartisan grid) | Settings · Appearance | Settings · Rules & Data |
 | :---: | :---: | :---: |
-| <img src="docs/screenshot_1.jpg" width="240" alt="Home & fine categories" /> | <img src="docs/screenshot_2.jpg" width="240" alt="More tools" /> | <img src="docs/screenshot_3.jpg" width="240" alt="Settings" /> |
+| <img src="docs/screenshot_1.jpg" width="240" alt="Home (Frosted wallpaper + Smartisan grid)" /> | <img src="docs/screenshot_2.jpg" width="240" alt="Settings · Appearance" /> | <img src="docs/screenshot_3.jpg" width="240" alt="Settings · Rules & Data" /> |
 
 ## Supported AI providers
 
