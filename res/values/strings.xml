@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">智能分类</string>
-    <string name="tile_label">智能抽屉</string>
-    <string name="widget_label">智能分类文件夹</string>
-    <string name="widget_desc">在桌面直接查看并启动指定分类下的应用</string>
-    <string name="shortcut_common_short">常用应用</string>
-    <string name="shortcut_common_long">打开常用应用</string>
-    <string name="shortcut_search_short">搜索应用</string>
-    <string name="shortcut_search_long">拼音或关键词搜索应用</string>
-    <string name="shortcut_ai_short">AI 分类</string>
-    <string name="shortcut_ai_long">启动 AI 增量智能分类</string>
+    <string name="app_name">스마트 앱 서랍</string>
+    <string name="tile_label">앱 서랍</string>
+    <string name="widget_label">스마트 앱 서랍 폴더</string>
+    <string name="widget_desc">홈 화면에서 선택한 분류의 앱을 바로 보고 실행합니다</string>
+    <string name="shortcut_common_short">자주 쓰는 앱</string>
+    <string name="shortcut_common_long">자주 쓰는 앱 열기</string>
+    <string name="shortcut_search_short">앱 검색</string>
+    <string name="shortcut_search_long">이름·초성·키워드로 앱 검색</string>
+    <string name="shortcut_ai_short">AI 분류</string>
+    <string name="shortcut_ai_long">AI 증분 스마트 분류 시작</string>
 
-    <!-- 开源仓库与自愿赞助配置（留空则自动隐藏对应入口；放入 res/drawable/qr_wechat.webp/png 或 qr_alipay.webp/jpg 会自动显示赞赏码） -->
-    <string name="github_repo_url">https://github.com/feiflyfly/SmartAppDrawer</string>
+    <!-- 한국어 포크 저장소 및 원작자 후원 링크 설정 (비워 두면 해당 항목이 자동으로 숨겨집니다) -->
+    <string name="github_repo_url">https://github.com/junkunp/SmartAppDrawer-KO</string>
     <string name="sponsor_github_url">https://github.com/feiflyfly/SmartAppDrawer#支持项目</string>
     <string name="sponsor_afdian_url"></string>
     <string name="sponsor_coffee_url"></string>
-    <string name="sponsor_note">本项目完全免费、开源、无广告。如果它帮你省了找应用的时间，欢迎自愿支持开发，或去 GitHub 点个 Star！</string>
+    <string name="sponsor_note">이 앱은 원작자 feiflyfly의 MIT 라이선스 오픈소스 SmartAppDrawer를 한국어로 현지화한 버전입니다. 완전 무료·광고 없음이며, 원작자에게 자발적으로 후원하거나 GitHub에서 Star를 눌러 주세요!</string>
 </resources>

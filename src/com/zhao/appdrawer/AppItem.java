@@ -15,7 +15,7 @@ public class AppItem {
     public String pinyinFull;
     public String pinyinInitials;
     public final Set<String> tags = new LinkedHashSet<>();
-    public String primaryCategory = "其他";
+    public String primaryCategory = "기타";
     public boolean manualLocked;
     public boolean pinned;
     public boolean hidden;
@@ -48,14 +48,14 @@ public class AppItem {
             }
         }
         if (tags.isEmpty()) {
-            tags.add("其他");
+            tags.add("기타");
         }
         primaryCategory = tags.iterator().next();
     }
 
     public void setSingleCategory(String category) {
         tags.clear();
-        String c = (category == null || category.trim().isEmpty()) ? "其他" : category.trim();
+        String c = (category == null || category.trim().isEmpty()) ? "기타" : category.trim();
         tags.add(c);
         primaryCategory = c;
     }

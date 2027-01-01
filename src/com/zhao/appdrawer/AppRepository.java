@@ -213,7 +213,7 @@ public class AppRepository {
             prefs.markV211FixDone();
         }
 
-        Collator collator = Collator.getInstance(Locale.CHINA);
+        Collator collator = Collator.getInstance(Locale.KOREAN);
         Collections.sort(out, (a, b) -> {
             int c = collator.compare(a.label, b.label);
             return c != 0 ? c : a.pkg.compareTo(b.pkg);

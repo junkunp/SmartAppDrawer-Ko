@@ -81,76 +81,76 @@ final class OnboardingSheetHelper {
                 new StepData(
                         R.drawable.ic_cat_all,
                         cBlue,
-                        "免 Key 秒分类 · 更细更省心",
-                        "专为强迫症懒人打造的极轻量应用抽屉",
+                        "키 없이 즉시 분류 · 더 세밀하고 편하게",
+                        "꼼꼼한 분류를 원하는 분들을 위한 초경량 앱 서랍",
                         new CardItem[]{
                                 new CardItem(R.drawable.ic_cat_tool, cBlue,
-                                        "内置离线规则词典",
-                                        "自带 " + eng.getCategoryCount() + " 个细分分类、"
-                                                + eng.getExceptionCount() + " 条特例、"
-                                                + eng.getTokenCount() + " 条规则，断网也能秒归类。"),
+                                        "내장 오프라인 규칙 사전",
+                                        "내장 세부 분류 " + eng.getCategoryCount() + "개, "
+                                                + "예외 " + eng.getExceptionCount() + "개, "
+                                                + "규칙 " + eng.getTokenCount() + "개로 오프라인에서도 즉시 분류합니다."),
                                 new CardItem(R.drawable.ic_cat_all, cPurple,
-                                        "一应用多标签（•• 标记）",
-                                        "同一应用可同时归入多个细分栏；长按右侧标签可快速删改/合并，长按图标可手改标签或置顶。"),
+                                        "한 앱에 여러 태그(•• 표시)",
+                                        "한 앱을 여러 세부 분류에 동시에 넣을 수 있습니다. 오른쪽 분류를 길게 누르면 수정·삭제·병합, 아이콘을 길게 누르면 태그 편집·고정이 됩니다."),
                                 new CardItem(R.drawable.ic_search, cGreen,
-                                        "全局搜 + 回车直启",
-                                        "支持中文、全拼与首字母（如 zfb），按输入法回车键直接打开首个匹配应用。")
+                                        "전체 검색 + Enter로 바로 열기",
+                                        "한글 이름·초성(예: ㅋㅋㅌ)·중국어 병음·키워드로 검색하고, 키보드의 Enter를 누르면 첫 번째 일치 앱이 바로 열립니다.")
                         },
                         null, 0
                 ),
                 new StepData(
                         R.drawable.ic_cat_photo,
                         cPurple,
-                        "选一次壁纸 · 全预设通用",
-                        "锤子宫格 / 壁纸透视 / 纯透壁纸 / 极简纯净随心切",
+                        "배경 한 번만 선택 · 모든 프리셋 공용",
+                        "심리스 그리드 / 배경 비침 / 순수 배경 / 미니멀 중 자유롭게",
                         new CardItem[]{
                                 new CardItem(R.drawable.ic_cat_photo, cPurple,
-                                        "零重选 · 自动复用",
-                                        "选一次本地图片后，在「壁纸透视（模糊）」与「纯透壁纸（原图无蒙版）」间切换自动复用，无需重选。"),
+                                        "재선택 불필요 · 자동 재사용",
+                                        "로컬 이미지를 한 번 고르면 「배경 비침(흐림)」과 「순수 배경(원본, 마스크 없음)」 사이를 오가도 다시 고를 필요가 없습니다."),
                                 new CardItem(R.drawable.ic_cat_common, cGreen,
-                                        "120Hz 零残影零黑底",
-                                        "本地壁纸走实心渲染，彻底告别 ColorOS 等机型上的桌面残影、白底闪烁与模糊失效。"),
+                                        "120Hz 잔상 없음 · 검은 배경 없음",
+                                        "로컬 배경을 불투명하게 렌더링해 일부 기기(ColorOS 등)의 잔상·흰 화면 깜빡임·흐림 오류를 없앱니다."),
                                 new CardItem(R.drawable.ic_settings, cBlue,
-                                        "高度个性化",
-                                        "支持第三方图标包、格子透明度、隐藏应用名与分类数量，以及深浅色跟随系统。")
+                                        "높은 개인화",
+                                        "서드파티 아이콘팩, 타일 투명도, 앱 이름·분류 개수 숨기기, 시스템 다크 모드 자동 전환을 지원합니다.")
                         },
-                        hasCustomWall ? "更换本地壁纸" : "先选一张本地壁纸（推荐）", 1
+                        hasCustomWall ? "로컬 배경 이미지 변경" : "먼저 로컬 배경 이미지 선택(추천)", 1
                 ),
                 new StepData(
                         R.drawable.ic_tile_drawer,
                         cGreen,
-                        "单手侧滑 · 随时呼出",
-                        "不用退回桌面翻屏，在任意应用里一滑即开",
+                        "한 손 스와이프 · 언제든 열기",
+                        "홈으로 돌아가 찾을 필요 없이 어떤 앱에서든 가장자리를 밀면 바로 열립니다",
                         new CardItem[]{
                                 new CardItem(R.drawable.ic_tile_drawer, cGreen,
-                                        "边缘侧滑把手",
-                                        "舒适的单手握持位置，可调透明度、宽窄与配色；开启时建议顺手点击「防后台误杀」。"),
+                                        "화면 가장자리 핸들",
+                                        "한 손으로 잡기 편한 위치에 두고 투명도·굵기·색을 조절할 수 있습니다. 켤 때 「백그라운드 종료 방지」도 함께 설정해 두세요."),
                                 new CardItem(R.drawable.ic_cat_all, cBlue,
-                                        "零后台替代入口",
-                                        "可在下拉控制中心添加「智能抽屉」磁贴，或在桌面放置可滚动分类小组件。"),
+                                        "백그라운드 없는 대체 입구",
+                                        "알림 패널의 빠른 설정에 「앱 서랍」 타일을 추가하거나, 홈 화면에 스크롤 가능한 분류 위젯을 놓을 수 있습니다."),
                                 new CardItem(R.drawable.ic_cat_recent, cAmber,
-                                        "常用 / 最近更精准",
-                                        "在「设置」授予使用情况访问权限后，高频使用和最近打开的应用会自动排在前面。")
+                                        "자주 쓰는 앱 / 최근 정확도 향상",
+                                        "「설정」에서 사용 정보 접근 권한을 허용하면 자주 쓰고 최근에 연 앱이 앞에 자동으로 정렬됩니다.")
                         },
-                        "打开设置配置把手与权限", 2
+                        "설정에서 핸들과 권한 구성하기", 2
                 ),
                 new StepData(
                         R.drawable.ic_sparkle,
                         cAmber,
-                        "可选 AI 分类 · 一键领 Key",
-                        "默认本地秒分；需要更细致时再按需手动触发",
+                        "선택형 AI 분류 · 원클릭 Key 발급",
+                        "기본은 로컬 즉시 분류, 더 세밀하게 원할 때만 수동으로 실행",
                         new CardItem[]{
                                 new CardItem(R.drawable.ic_cat_ai, cAmber,
-                                        "1 分钟免费领 Key 指南",
-                                        "内置硅基流动 / 魔搭 / Gemini 等常用预设，没填 Key 也能点顶部「✦ AI 分类」看图文步骤。"),
+                                        "1분 무료 Key 발급 안내",
+                                        "SiliconFlow / ModelScope / Gemini 등 자주 쓰는 프리셋이 내장되어 있고, Key가 없어도 상단 「✦ AI 분류」에서 단계별 안내를 볼 수 있습니다."),
                                 new CardItem(R.drawable.ic_cat_common, cGreen,
-                                        "完全可控 · 可撤销",
-                                        "默认纯手动点击触发，零后台流量；支持仅对新应用增量分类，并支持一键撤销恢复。"),
+                                        "완전한 통제 · 되돌리기 가능",
+                                        "기본은 수동 클릭으로만 실행하며 백그라운드 통신이 없습니다. 새 앱만 증분 분류하거나 원클릭으로 되돌리기를 지원합니다."),
                                 new CardItem(R.drawable.ic_cat_read, cBlue,
-                                        "随时回看教程",
-                                        "之后在「⋯ 更多 → 使用教程」可随时重看本引导，或打开含高清图卡的在线文档。")
+                                        "언제든 안내 다시 보기",
+                                        "나중에 「⋯ 더보기 → 사용 안내」에서 이 안내를 다시 보거나 온라인 문서를 열 수 있습니다.")
                         },
-                        "查看在线图文教程", 3
+                        "온라인 사용 안내 보기", 3
                 )
         };
 
@@ -193,7 +193,7 @@ final class OnboardingSheetHelper {
         topBar.addView(topSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
 
         final TextView skipBtn = new TextView(activity);
-        skipBtn.setText(replay ? "关闭" : "跳过");
+        skipBtn.setText(replay ? "닫기" : "건너뛰기");
         skipBtn.setTextSize(13f);
         skipBtn.setTextColor(th.colorSub);
         skipBtn.setPadding(th.dp(activity, 10), th.dp(activity, 6), th.dp(activity, 10), th.dp(activity, 6));
@@ -239,7 +239,7 @@ final class OnboardingSheetHelper {
         footer.setBackgroundColor(th.night ? Color.parseColor("#181E2A") : Color.WHITE);
 
         final TextView prevBtn = new TextView(activity);
-        prevBtn.setText("上一步");
+        prevBtn.setText("이전");
         prevBtn.setTextSize(14f);
         prevBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         prevBtn.setTextColor(th.colorText);
@@ -398,8 +398,8 @@ final class OnboardingSheetHelper {
                         dialogs.showSettings();
                     } else if (sd.actionType == 3) {
                         String repo = activity.getString(R.string.github_repo_url).trim();
-                        if (repo.isEmpty()) repo = "https://github.com/feiflyfly/SmartAppDrawer";
-                        dialogs.openExternalUrl(repo + "/blob/main/docs/USER_GUIDE.md");
+                        if (repo.isEmpty()) repo = "https://github.com/junkunp/SmartAppDrawer-KO";
+                        dialogs.openExternalUrl(repo + "/blob/main/README.md");
                     }
                 });
                 LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
@@ -423,7 +423,7 @@ final class OnboardingSheetHelper {
 
             // Footer button states
             prevBtn.setVisibility(idx == 0 ? View.GONE : View.VISIBLE);
-            nextBtn.setText(idx < steps.length - 1 ? "下一步" : "开始使用");
+            nextBtn.setText(idx < steps.length - 1 ? "다음" : "시작하기");
             skipBtn.setVisibility(idx == steps.length - 1 && !replay ? View.INVISIBLE : View.VISIBLE);
             scroll.scrollTo(0, 0);
 

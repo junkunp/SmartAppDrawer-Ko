@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Zero-dependency Chinese Pinyin & initials helper.
+ * Zero-dependency Chinese Pinyin & Korean choseong (초성) initials helper.
  * On Android 10+ (API 29+) uses android.icu.text.Transliterator("Han-Latin; Latin-ASCII") via reflection
  * so the same class runs cleanly on older Android versions AND inside plain JVM unit tests.
  * Always falls back to a GB2312 Level-1 boundary table + polyphone overrides for initials.
@@ -136,6 +136,9 @@ public final class PinyinHelper {
                                 }
                             }
                         }
+                    } else if (isHangul(c)) {
+                        inAsciiWord = false;
+                        init.append(hangulInitial(c));
                     } else if (Character.isLetterOrDigit(c)) {
                         char lc = Character.toLowerCase(c);
                         full.append(lc);
@@ -167,6 +170,9 @@ public final class PinyinHelper {
                         init.append(gb);
                     }
                 }
+            } else if (isHangul(c)) {
+                inAsciiWord = false;
+                init.append(hangulInitial(c));
             } else if (Character.isLetterOrDigit(c)) {
                 char lc = Character.toLowerCase(c);
                 full.append(lc);
@@ -202,6 +208,18 @@ public final class PinyinHelper {
 
     private static boolean isHan(char c) {
         return c >= 0x4E00 && c <= 0x9FFF;
+    }
+
+    // Korean Hangul syllables -> compatibility choseong (initial consonants) for 초성 search
+    private static final String HANGUL_CHOSEONG = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+
+    private static boolean isHangul(char c) {
+        return c >= 0xAC00 && c <= 0xD7A3;
+    }
+
+    private static char hangulInitial(char c) {
+        int idx = (c - 0xAC00) / 588;
+        return HANGUL_CHOSEONG.charAt(idx);
     }
 
     private static String tryIcu(String s) {

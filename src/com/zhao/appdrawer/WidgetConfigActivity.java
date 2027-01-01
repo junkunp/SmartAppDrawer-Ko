@@ -59,7 +59,7 @@ public class WidgetConfigActivity extends Activity {
         });
 
         TextView title = new TextView(this);
-        title.setText("选择小组件显示的分类");
+        title.setText("위젯에 표시할 분류 선택");
         title.setTextSize(20);
         title.setTextColor(theme.colorText);
         title.setPadding(0, 0, 0, theme.dp(this, 12));
@@ -80,7 +80,7 @@ public class WidgetConfigActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         Button cancel = new Button(this);
-        cancel.setText("取消");
+        cancel.setText("취소");
         cancel.setOnClickListener(v -> finish());
         root.addView(cancel);
 

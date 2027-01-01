@@ -40,12 +40,12 @@ public final class CategoryIcons {
     };
 
     public static final String[] BUILTIN_LABELS = {
-            "社交气泡", "外卖餐饮", "买菜生鲜", "购物袋",
-            "金融钱包", "出行地图", "快递包裹", "政务盾牌",
-            "水电通信", "运动健康", "办公求职", "居家房产",
-            "浏览器", "AI 星芒", "影音播放", "游戏手柄",
-            "阅读学习", "相机摄影", "云盘备份", "工具设置",
-            "常用星星", "最近时钟", "全部网格", "隐藏眼睛"
+            "소셜 말풍선", "배달·외식", "장보기 신선", "쇼핑백",
+            "금융 지갑", "지도·교통", "택배 상자", "공공 방패",
+            "전기·통신", "운동·건강", "업무·취업", "주거·부동산",
+            "브라우저", "AI 반짝임", "영상·음악", "게임 패드",
+            "독서·학습", "카메라·사진", "클라우드 백업", "도구·설정",
+            "자주 쓰는 별", "최근 시계", "전체 그리드", "숨긴 눈"
     };
 
     private static final LruCache<String, Bitmap> FILE_CACHE = new LruCache<>(32);
@@ -60,25 +60,27 @@ public final class CategoryIcons {
         if (RuleEngine.TAB_HIDDEN.equals(catName)) return "ic_cat_hidden";
 
         String s = catName.toLowerCase(Locale.ROOT);
-        if (s.contains("外卖") || s.contains("餐饮") || s.contains("美食")) return "ic_cat_food";
-        if (s.contains("买菜") || s.contains("生鲜")) return "ic_cat_grocery";
-        if (s.contains("购物") || s.contains("支付") || s.contains("电商")) return "ic_cat_shop";
-        if (s.contains("金融") || s.contains("银行") || s.contains("记账") || s.contains("股票") || s.contains("基金")) return "ic_cat_finance";
-        if (s.contains("社交") || s.contains("聊天") || s.contains("社区")) return "ic_cat_social";
-        if (s.contains("出行") || s.contains("地图") || s.contains("车") || s.contains("票")) return "ic_cat_map";
-        if (s.contains("快递") || s.contains("物流")) return "ic_cat_express";
-        if (s.contains("政务") || s.contains("社保") || s.contains("安全") || s.contains("密码")) return "ic_cat_gov";
-        if (s.contains("缴费") || s.contains("通信")) return "ic_cat_bill";
-        if (s.contains("健康") || s.contains("运动")) return "ic_cat_health";
-        if (s.contains("求职") || s.contains("招聘") || s.contains("办公")) return "ic_cat_job";
-        if (s.contains("房产") || s.contains("租房") || s.contains("生活")) return "ic_cat_home";
-        if (s.contains("浏览") || s.contains("代理") || s.contains("网络")) return "ic_cat_browser";
-        if (s.contains("ai") || s.contains("智能") || s.contains("google")) return "ic_cat_ai";
-        if (s.contains("视频") || s.contains("音乐") || s.contains("影音")) return "ic_cat_video";
-        if (s.contains("游戏")) return "ic_cat_game";
-        if (s.contains("阅读") || s.contains("学习") || s.contains("小说")) return "ic_cat_read";
-        if (s.contains("拍照") || s.contains("摄影") || s.contains("相册") || s.contains("图")) return "ic_cat_photo";
-        if (s.contains("网盘") || s.contains("云")) return "ic_cat_cloud";
+        if (s.contains("外卖") || s.contains("餐饮") || s.contains("美食") || s.contains("배달") || s.contains("외식") || s.contains("카페")) return "ic_cat_food";
+        if (s.contains("买菜") || s.contains("生鲜") || s.contains("장보기") || s.contains("마트")) return "ic_cat_grocery";
+        if (s.contains("购物") || s.contains("支付") || s.contains("电商") || s.contains("쇼핑") || s.contains("결제")) return "ic_cat_shop";
+        if (s.contains("金融") || s.contains("银行") || s.contains("记账") || s.contains("股票") || s.contains("基金") || s.contains("금융") || s.contains("은행")) return "ic_cat_finance";
+        if (s.contains("社交") || s.contains("聊天") || s.contains("社区") || s.contains("소셜") || s.contains("메신저")) return "ic_cat_social";
+        if (s.contains("出行") || s.contains("地图") || s.contains("车") || s.contains("票") || s.contains("지도") || s.contains("교통")) return "ic_cat_map";
+        if (s.contains("快递") || s.contains("物流") || s.contains("택배") || s.contains("배송")) return "ic_cat_express";
+        if (s.contains("政务") || s.contains("社保") || s.contains("安全") || s.contains("密码") || s.contains("공공") || s.contains("행정") || s.contains("보안")) return "ic_cat_gov";
+        if (s.contains("缴费") || s.contains("通信") || s.contains("공과금") || s.contains("통신")) return "ic_cat_bill";
+        if (s.contains("健康") || s.contains("运动") || s.contains("건강") || s.contains("운동")) return "ic_cat_health";
+        if (s.contains("求职") || s.contains("招聘") || s.contains("办公") || s.contains("취업") || s.contains("구인") || s.contains("업무")) return "ic_cat_job";
+        if (s.contains("房产") || s.contains("租房") || s.contains("生活") || s.contains("부동산") || s.contains("주거")) return "ic_cat_home";
+        if (s.contains("浏览") || s.contains("代理") || s.contains("网络") || s.contains("브라우저") || s.contains("프록시")) return "ic_cat_browser";
+        if (s.contains("ai") || s.contains("智能") || s.contains("google") || s.contains("생산성")) return "ic_cat_ai";
+        if (s.contains("视频") || s.contains("音乐") || s.contains("影音") || s.contains("영상") || s.contains("음악")) return "ic_cat_video";
+        if (s.contains("游戏") || s.contains("게임")) return "ic_cat_game";
+        if (s.contains("阅读") || s.contains("学习") || s.contains("小说") || s.contains("학습") || s.contains("독서")) return "ic_cat_read";
+        if (s.contains("拍照") || s.contains("摄影") || s.contains("相册") || s.contains("图") || s.contains("사진") || s.contains("편집")) return "ic_cat_photo";
+        if (s.contains("网盘") || s.contains("云") || s.contains("클라우드") || s.contains("저장소")) return "ic_cat_cloud";
+        if (s.contains("커뮤니티")) return "ic_cat_social";
+        if (s.contains("시스템")) return "ic_cat_tool";
         return "ic_cat_tool";
     }
 

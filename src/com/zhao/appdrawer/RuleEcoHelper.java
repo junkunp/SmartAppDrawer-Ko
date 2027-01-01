@@ -33,10 +33,10 @@ import java.util.Locale;
  */
 final class RuleEcoHelper {
 
-    private static final String[] MIRROR_LABELS = {"jsDelivr 加速源", "GitHub Raw"};
+    private static final String[] MIRROR_LABELS = {"jsDelivr 미러", "GitHub Raw"};
     private static final String[] MIRROR_URLS = {
-            "https://cdn.jsdelivr.net/gh/feiflyfly/SmartAppDrawer@main/assets/default_rules.json",
-            "https://raw.githubusercontent.com/feiflyfly/SmartAppDrawer/main/assets/default_rules.json"
+            "https://cdn.jsdelivr.net/gh/junkunp/SmartAppDrawer-KO@main/assets/default_rules.json",
+            "https://raw.githubusercontent.com/junkunp/SmartAppDrawer-KO/main/assets/default_rules.json"
     };
 
     private RuleEcoHelper() {}
@@ -52,37 +52,37 @@ final class RuleEcoHelper {
             long ts = prefs.getRemoteRulesSyncMs();
             String dateStr = ts > 0
                     ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date(ts))
-                    : "未知时间";
+                    : "알 수 없는 시각";
             String sha = prefs.getRemoteRulesSha();
             String shortSha = sha.length() >= 8 ? sha.substring(0, 8) : sha;
             String src = prefs.getRemoteRulesSource();
-            msg.append("当前词典：云端同步版（").append(src.isEmpty() ? "远端" : src).append("）\n")
-                    .append("同步时间：").append(dateStr).append("\n");
+            msg.append("현재 사전: 클라우드 동기화본(").append(src.isEmpty() ? "원격" : src).append(")\n")
+                    .append("동기화 시각: ").append(dateStr).append("\n");
             if (!shortSha.isEmpty()) {
-                msg.append("指纹校验：").append(shortSha).append("\n");
+                msg.append("지문 확인: ").append(shortSha).append("\n");
             }
         } else {
-            msg.append("当前词典：安装包内置版\n");
+            msg.append("현재 사전: 앱 내장 버전\n");
         }
-        msg.append("规则规模：").append(eng.getCategoryCount()).append(" 个分类 · ")
-                .append(eng.getExceptionCount()).append(" 条精准特例 · ")
-                .append(eng.getTokenCount()).append(" 条关键词/正则\n\n")
-                .append("隐私说明：仅在你手动点击「立即同步」时拉取公开词典（jsDelivr 优先，失败自动切换 GitHub Raw），零后台流量，不会上传任何本机应用列表。");
+        msg.append("규칙 규모: ").append(eng.getCategoryCount()).append("개 분류 · ")
+                .append(eng.getExceptionCount()).append("개 예외 · ")
+                .append(eng.getTokenCount()).append("개 키워드/정규식\n\n")
+                .append("개인정보 안내: 사용자가 「지금 동기화」를 직접 누를 때만 공개 사전을 내려받습니다(jsDelivr 우선, 실패 시 GitHub Raw 자동 전환). 백그라운드 트래픽은 없으며 기기의 앱 목록을 절대 업로드하지 않습니다.");
 
         AlertDialog.Builder b = new AlertDialog.Builder(activity, host.getThemeUtils().dialogThemeRes())
-                .setTitle("离线规则词典同步")
+                .setTitle("오프라인 규칙 사전 동기화")
                 .setMessage(msg.toString())
-                .setPositiveButton("立即同步", (d, w) -> fetchAndApplyRules(activity, host))
-                .setNegativeButton("关闭", null);
+                .setPositiveButton("지금 동기화", (d, w) -> fetchAndApplyRules(activity, host))
+                .setNegativeButton("닫기", null);
 
         if (remote) {
-            b.setNeutralButton("恢复内置", (d, w) -> {
+            b.setNeutralButton("내장 버전 복원", (d, w) -> {
                 repo.resetToBuiltinRules();
                 repo.reResolveAllCategories(host.getAllApps());
                 host.onDataChanged(true);
                 RuleEngine builtin = repo.getRuleEngine();
-                toast(activity, "已恢复内置词典（" + builtin.getCategoryCount() + " 类 / "
-                        + builtin.getExceptionCount() + " 特例 / " + builtin.getTokenCount() + " 关键词）");
+                toast(activity, "내장 사전 복원 완료(" + builtin.getCategoryCount() + "개 분류 / "
+                        + builtin.getExceptionCount() + "개 예외 / " + builtin.getTokenCount() + "개 키워드)");
             });
         }
         b.show();
@@ -90,9 +90,9 @@ final class RuleEcoHelper {
 
     private static void fetchAndApplyRules(Activity activity, DialogsController.Host host) {
         AlertDialog loading = new AlertDialog.Builder(activity, host.getThemeUtils().dialogThemeRes())
-                .setTitle("正在同步规则词典")
-                .setMessage("正在连接加速源下载最新 default_rules.json…")
-                .setNegativeButton("取消", null)
+                .setTitle("규칙 사전 동기화 중")
+                .setMessage("미러 서버에 연결해 최신 default_rules.json을 내려받는 중…")
+                .setNegativeButton("취소", null)
                 .show();
 
         new Thread(() -> {
@@ -110,10 +110,10 @@ final class RuleEcoHelper {
                         usedSource = label;
                         break;
                     } else {
-                        errLog.append(label).append("：内容校验未通过\n");
+                        errLog.append(label).append(": 내용 검증 실패\n");
                     }
                 } catch (Throwable e) {
-                    errLog.append(label).append("：").append(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()).append("\n");
+                    errLog.append(label).append(": ").append(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()).append("\n");
                 }
             }
 
@@ -126,10 +126,10 @@ final class RuleEcoHelper {
                 try { loading.dismiss(); } catch (Throwable ignored) {}
                 if (finalJson == null) {
                     new AlertDialog.Builder(activity, host.getThemeUtils().dialogThemeRes())
-                            .setTitle("同步失败")
-                            .setMessage("未能获取有效的云端规则词典：\n\n" + finalErr
-                                    + "\n\n当前本地词典未受影响。")
-                            .setPositiveButton("知道了", null)
+                            .setTitle("동기화 실패")
+                            .setMessage("유효한 클라우드 규칙 사전을 받지 못했습니다:\n\n" + finalErr
+                                    + "\n\n현재 로컬 사전은 변경되지 않았습니다.")
+                            .setPositiveButton("확인", null)
                             .show();
                     return;
                 }
@@ -138,27 +138,27 @@ final class RuleEcoHelper {
                 String newSha = AppRepository.sha256Hex(finalJson);
                 String curSha = repo.getActiveRulesSha256();
                 if (!newSha.isEmpty() && newSha.equals(curSha)) {
-                    toast(activity, "已是最新词典（" + finalSource + " 校验一致）");
+                    toast(activity, "이미 최신 사전입니다(" + finalSource + " 지문 일치)");
                     return;
                 }
 
                 boolean ok = repo.applyRemoteRulesJson(finalJson, newSha, finalSource);
                 if (!ok) {
-                    toast(activity, "保存云端词典失败，已保留原词典");
+                    toast(activity, "클라우드 사전 저장 실패, 기존 사전을 유지합니다");
                     return;
                 }
                 repo.reResolveAllCategories(host.getAllApps());
                 host.onDataChanged(true);
                 RuleEngine eng = repo.getRuleEngine();
                 new AlertDialog.Builder(activity, host.getThemeUtils().dialogThemeRes())
-                        .setTitle("词典已更新")
-                        .setMessage("来源：" + finalSource + "\n"
-                                + "规模：" + eng.getCategoryCount() + " 个分类 · "
-                                + eng.getExceptionCount() + " 条精准特例 · "
-                                + eng.getTokenCount() + " 条关键词/正则\n"
-                                + "指纹：" + (newSha.length() >= 8 ? newSha.substring(0, 8) : newSha) + "\n\n"
-                                + "未手动锁定的应用已自动按最新规则重新归类。")
-                        .setPositiveButton("太棒了", null)
+                        .setTitle("사전이 업데이트되었습니다")
+                        .setMessage("출처: " + finalSource + "\n"
+                                + "규모: " + eng.getCategoryCount() + "개 분류 · "
+                                + eng.getExceptionCount() + "개 예외 · "
+                                + eng.getTokenCount() + "개 키워드/정규식\n"
+                                + "지문: " + (newSha.length() >= 8 ? newSha.substring(0, 8) : newSha) + "\n\n"
+                                + "수동 고정되지 않은 앱은 최신 규칙으로 자동 재분류되었습니다.")
+                        .setPositiveButton("확인", null)
                         .show();
             });
         }, "rule-sync").start();
@@ -167,7 +167,7 @@ final class RuleEcoHelper {
     private static String httpGetHttps(String urlStr, int timeoutMs) throws Exception {
         URL url = new URL(urlStr);
         if (!"https".equalsIgnoreCase(url.getProtocol())) {
-            throw new SecurityException("仅允许 HTTPS");
+            throw new SecurityException("HTTPS만 허용됩니다");
         }
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setInstanceFollowRedirects(true);
@@ -189,7 +189,7 @@ final class RuleEcoHelper {
                 while ((n = is.read(buf)) != -1) {
                     total += n;
                     if (total > 512 * 1024) {
-                        throw new IllegalStateException("响应超过 512KB");
+                        throw new IllegalStateException("응답이 512KB를 초과했습니다");
                     }
                     bos.write(buf, 0, n);
                 }
@@ -208,16 +208,16 @@ final class RuleEcoHelper {
             }
         }
         String repoUrl = activity.getString(R.string.github_repo_url).trim();
-        if (repoUrl.isEmpty()) repoUrl = "https://github.com/feiflyfly/SmartAppDrawer";
+        if (repoUrl.isEmpty()) repoUrl = "https://github.com/junkunp/SmartAppDrawer-KO";
         final String baseRepo = repoUrl;
 
         if (manual.isEmpty()) {
             new AlertDialog.Builder(activity, host.getThemeUtils().dialogThemeRes())
-                    .setTitle("贡献规则到官方词典")
-                    .setMessage("你还没有手动修改过应用分类。\n\n长按任意应用图标 →「编辑分类」即可修正；之后点这里就能一键把应用名、包名与分类提交给社区词典。\n\n也可以直接去 GitHub 填写你想补充的应用。")
-                    .setPositiveButton("去 GitHub 反馈", (d, w) ->
+                    .setTitle("커뮤니티 사전에 규칙 제보")
+                    .setMessage("아직 직접 수정한 앱 분류가 없습니다.\n\n아무 앱 아이콘이나 길게 눌러 「분류 편집」으로 고치면, 여기서 앱 이름·패키지명·분류를 한 번에 커뮤니티 사전에 제보할 수 있습니다.\n\nGitHub에서 추가할 앱을 직접 적어도 됩니다.")
+                    .setPositiveButton("GitHub에 제보", (d, w) ->
                             openUrl(activity, baseRepo + "/issues/new?template=rule_request.md"))
-                    .setNegativeButton("关闭", null)
+                    .setNegativeButton("닫기", null)
                     .show();
             return;
         }
@@ -231,25 +231,25 @@ final class RuleEcoHelper {
         }
 
         new AlertDialog.Builder(activity, host.getThemeUtils().dialogThemeRes())
-                .setTitle("勾选要投稿的规则（仅公开所选项）")
+                .setTitle("제보할 규칙 선택(선택한 항목만 공개)")
                 .setMultiChoiceItems(items, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton("去 GitHub 投稿", (d, w) -> {
+                .setPositiveButton("GitHub에 제출", (d, w) -> {
                     List<AppItem> picked = collectPicked(manual, checked);
                     if (picked.isEmpty()) {
-                        toast(activity, "请至少勾选 1 个应用");
+                        toast(activity, "앱을 1개 이상 선택하세요");
                         return;
                     }
                     openPrefilledIssue(activity, baseRepo, picked);
                 })
-                .setNeutralButton("复制 JSON 片段", (d, w) -> {
+                .setNeutralButton("JSON 조각 복사", (d, w) -> {
                     List<AppItem> picked = collectPicked(manual, checked);
                     if (picked.isEmpty()) {
-                        toast(activity, "请至少勾选 1 个应用");
+                        toast(activity, "앱을 1개 이상 선택하세요");
                         return;
                     }
                     copyRulesJsonSnippet(activity, picked);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("취소", null)
                 .show();
     }
 
@@ -264,17 +264,17 @@ final class RuleEcoHelper {
     private static void openPrefilledIssue(Activity activity, String baseRepo, List<AppItem> picked) {
         try {
             String title = picked.size() == 1
-                    ? "[规则补充] " + picked.get(0).label + " → " + picked.get(0).formattedTags()
-                    : "[规则补充] 补充 " + picked.size() + " 个应用离线分类";
+                    ? "[규칙 제보] " + picked.get(0).label + " → " + picked.get(0).formattedTags()
+                    : "[규칙 제보] 오프라인 분류 " + picked.size() + "개 추가";
             StringBuilder body = new StringBuilder();
-            body.append("由 SmartAppDrawer 应用内「贡献规则」生成（仅含我主动勾选的应用）：\n\n");
-            body.append("| 应用名 | 包名 | 建议分类 |\n| :--- | :--- | :--- |\n");
+            body.append("SmartAppDrawer 앱 내 「규칙 제보」로 생성(직접 선택한 앱만 포함):\n\n");
+            body.append("| 앱 이름 | 패키지명 | 추천 분류 |\n| :--- | :--- | :--- |\n");
             for (AppItem it : picked) {
                 body.append("| ").append(it.label.replace("|", " "))
                         .append(" | `").append(it.pkg).append("` | ")
                         .append(it.formattedTags()).append(" |\n");
             }
-            body.append("\n### JSON 参考片段（`exceptions`）\n```json\n");
+            body.append("\n### JSON 참고 조각(`exceptions`)\n```json\n");
             body.append(buildExceptionSnippet(picked));
             body.append("\n```\n");
 
@@ -283,7 +283,7 @@ final class RuleEcoHelper {
                     + "&body=" + URLEncoder.encode(body.toString(), "UTF-8");
             openUrl(activity, url);
         } catch (Throwable e) {
-            toast(activity, "无法打开浏览器：" + e.getMessage());
+            toast(activity, "브라우저를 열 수 없습니다: " + e.getMessage());
         }
     }
 
@@ -292,7 +292,7 @@ final class RuleEcoHelper {
         ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("SmartAppDrawer Rules", snippet));
-            toast(activity, "已复制 " + picked.size() + " 条规则 JSON 片段");
+            toast(activity, "규칙 JSON 조각 " + picked.size() + "건을 복사했습니다");
         }
     }
 
@@ -322,7 +322,7 @@ final class RuleEcoHelper {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             activity.startActivity(i);
         } catch (Throwable e) {
-            toast(activity, "未找到可用浏览器");
+            toast(activity, "사용할 수 있는 브라우저가 없습니다");
         }
     }
 

@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-RESERVED_CATS = {"全部", "常用", "最近", "已隐藏", "null"}
+RESERVED_CATS = {"전체", "자주 쓰는 앱", "최근", "숨긴 앱", "null"}
 RISKY_GENERIC_MATCHES = {"github", "com", "org", "net", "app", "android", "google", "http", "www"}
 
 
@@ -87,7 +87,7 @@ def validate(path: Path) -> int:
         for t in tags:
             if not is_valid_category(t):
                 errors.append(f"exceptions[{idx}] ({norm_match!r}) has invalid tag: {t!r}")
-            elif t != "其他" and t not in seen_cats:
+            elif t != "기타" and t not in seen_cats:
                 warnings.append(f"exceptions[{idx}] ({norm_match!r}) uses tag {t!r} not in 'categories'.")
 
     if not isinstance(rules, dict) or not rules:
@@ -98,7 +98,7 @@ def validate(path: Path) -> int:
     for cat, tokens in rules.items():
         if not is_valid_category(cat):
             errors.append(f"Invalid rule category key: {cat!r}")
-        elif cat != "其他" and cat not in seen_cats:
+        elif cat != "기타" and cat not in seen_cats:
             warnings.append(f"Rule category {cat!r} is not listed in 'categories'.")
         if not isinstance(tokens, list):
             errors.append(f"rules[{cat!r}] must be an array.")

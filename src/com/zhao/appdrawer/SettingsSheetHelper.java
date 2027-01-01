@@ -92,7 +92,7 @@ final class SettingsSheetHelper {
         header.setPadding(th.dp(activity, 18), th.dp(activity, 4), th.dp(activity, 14), th.dp(activity, 10));
 
         TextView title = new TextView(activity);
-        title.setText("设置");
+        title.setText("설정");
         title.setTextSize(20);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         title.setTextColor(th.colorText);
@@ -141,7 +141,7 @@ final class SettingsSheetHelper {
         swLp.bottomMargin = th.dp(activity, 10);
         sheet.addView(segWrap, swLp);
 
-        String[] tabNames = {"外观", "规则", "把手", "AI"};
+        String[] tabNames = {"디자인", "규칙", "핸들", "AI"};
         TextView[] tabBtns = new TextView[tabNames.length];
         LinearLayout[] tabPages = new LinearLayout[tabNames.length];
 
@@ -184,8 +184,8 @@ final class SettingsSheetHelper {
         LinearLayout pLook = tabPages[0];
 
         // Card 1: Presets & Theme
-        LinearLayout presetCard = cardGroup(activity, th, "快捷挡位与主题");
-        TextView presetStatus = subText(activity, th, "当前挡位：锤子宫格 · 默认推荐");
+        LinearLayout presetCard = cardGroup(activity, th, "빠른 프리셋과 테마");
+        TextView presetStatus = subText(activity, th, "현재 프리셋: 심리스 그리드 · 기본 추천");
         presetCard.addView(presetStatus);
 
         LinearLayout presetRow = new LinearLayout(activity);
@@ -196,27 +196,27 @@ final class SettingsSheetHelper {
         prLp.bottomMargin = th.dp(activity, 10);
         presetCard.addView(presetRow, prLp);
 
-        TextView pBest = presetChip(activity, th, "锤子宫格");
-        TextView pWall = presetChip(activity, th, "壁纸透视");
-        TextView pPure = presetChip(activity, th, "纯透壁纸");
-        TextView pFlat = presetChip(activity, th, "极简纯净");
+        TextView pBest = presetChip(activity, th, "심리스 그리드");
+        TextView pWall = presetChip(activity, th, "배경 비침");
+        TextView pPure = presetChip(activity, th, "순수 배경");
+        TextView pFlat = presetChip(activity, th, "미니멀");
         presetRow.addView(pBest, chipLp(activity, th, true));
         presetRow.addView(pWall, chipLp(activity, th, true));
         presetRow.addView(pPure, chipLp(activity, th, true));
         presetRow.addView(pFlat, chipLp(activity, th, false));
 
-        presetCard.addView(fieldLabel(activity, th, "浅色 / 深色模式"));
+        presetCard.addView(fieldLabel(activity, th, "라이트 / 다크 모드"));
         Spinner themeSpinner = styledSpinner(activity, th, new String[]{
-                "跟随系统（自动切换）", "始终浅色模式", "始终深色模式"});
+                "시스템 설정 따르기(자동 전환)", "항상 라이트 모드", "항상 다크 모드"});
         themeSpinner.setSelection(prefs.getThemeMode());
         presetCard.addView(themeSpinner);
         pLook.addView(presetCard);
 
         // Card 2: Grid & Smartisan tiles
-        LinearLayout gridCard = cardGroup(activity, th, "宫格卡片与图标");
-        gridCard.addView(fieldLabel(activity, th, "应用网格样式"));
+        LinearLayout gridCard = cardGroup(activity, th, "그리드 타일과 아이콘");
+        gridCard.addView(fieldLabel(activity, th, "앱 그리드 스타일"));
         Spinner appCardStyleSpinner = styledSpinner(activity, th, new String[]{
-                "锤子宫格（默认，无缝细线透视）", "圆角微卡（10dp 独立小卡片）"});
+                "심리스 그리드(기본, 얇은 구분선)", "둥근 마이크로 카드(10dp 개별 카드)"});
         appCardStyleSpinner.setSelection(prefs.getAppCardStyle());
         gridCard.addView(appCardStyleSpinner);
 
@@ -224,12 +224,12 @@ final class SettingsSheetHelper {
         SeekBar appCardAlphaBar = new SeekBar(activity);
         appCardAlphaBar.setMax(100);
         appCardAlphaBar.setProgress(prefs.getAppCardAlpha());
-        gridCard.addView(sliderHeader(activity, th, "格子不透明度（纯透 ↔ 磨砂 ↔ 实心）", appCardAlphaVal));
+        gridCard.addView(sliderHeader(activity, th, "타일 불투명도(투명 ↔ 반투명 ↔ 불투명)", appCardAlphaVal));
         gridCard.addView(appCardAlphaBar);
 
-        gridCard.addView(fieldLabel(activity, th, "网格列数"));
+        gridCard.addView(fieldLabel(activity, th, "그리드 열 수"));
         Spinner colsSpinner = styledSpinner(activity, th, new String[]{
-                "自动适配（手机 / 折叠屏 / 平板）", "3 列", "4 列", "5 列", "6 列"});
+                "자동(폰 / 폴더블 / 태블릿)", "3열", "4열", "5열", "6열"});
         int savedCols = prefs.getGridCols();
         colsSpinner.setSelection(savedCols >= 3 && savedCols <= 6 ? savedCols - 2 : 0);
         gridCard.addView(colsSpinner);
@@ -238,7 +238,7 @@ final class SettingsSheetHelper {
         final List<String> packPkgs = new ArrayList<>();
         final List<String> packLabels = new ArrayList<>();
         packPkgs.add("");
-        packLabels.add("系统默认（优先读取桌面图标）");
+        packLabels.add("시스템 기본(런처 아이콘 우선)");
         String curPack = prefs.getAppIconPack();
         int curPackIdx = 0;
         for (IconPackHelper.IconPackInfo info : installedPacks) {
@@ -246,19 +246,19 @@ final class SettingsSheetHelper {
             packLabels.add(info.label);
             if (info.packageName.equals(curPack)) curPackIdx = packPkgs.size() - 1;
         }
-        gridCard.addView(fieldLabel(activity, th, "第三方图标包（"
-                + (installedPacks.isEmpty() ? "未检测到已安装包" : "已检测到 " + installedPacks.size() + " 个") + "）"));
+        gridCard.addView(fieldLabel(activity, th, "서드파티 아이콘팩("
+                + (installedPacks.isEmpty() ? "설치된 팩 없음" : installedPacks.size() + "개 감지됨") + ")"));
         Spinner iconPackSpinner = styledSpinner(activity, th, packLabels.toArray(new String[0]));
         iconPackSpinner.setSelection(curPackIdx);
         gridCard.addView(iconPackSpinner);
-        TextView packTip = subText(activity, th, "支持 ADW / Nova / Lawnchair / SmartLauncher / OnePlus 等标准 .apk 图标包。");
+        TextView packTip = subText(activity, th, "ADW / Nova / Lawnchair / SmartLauncher / OnePlus 등 표준 .apk 아이콘팩을 지원합니다.");
         packTip.setPadding(0, th.dp(activity, 5), 0, 0);
         gridCard.addView(packTip);
         pLook.addView(gridCard);
 
         // Card 3: Background & Blur
-        LinearLayout glassCard = cardGroup(activity, th, "液态玻璃与壁纸模糊");
-        Switch glassSw = styledSwitch(activity, th, "液态玻璃高光效果", prefs.isGlassOn());
+        LinearLayout glassCard = cardGroup(activity, th, "리퀴드 글라스와 배경 흐림");
+        Switch glassSw = styledSwitch(activity, th, "리퀴드 글라스 하이라이트 효과", prefs.isGlassOn());
         glassCard.addView(glassSw);
 
         TextView frostVal = valueBadge(activity, th, prefs.getFrost() + "%");
@@ -266,14 +266,14 @@ final class SettingsSheetHelper {
         frostBar.setMax(100);
         frostBar.setProgress(prefs.getFrost());
         frostBar.setEnabled(prefs.isGlassOn());
-        glassCard.addView(sliderHeader(activity, th, "卡片 / 顶栏磨砂强度", frostVal));
+        glassCard.addView(sliderHeader(activity, th, "카드 / 상단바 블러 강도", frostVal));
         glassCard.addView(frostBar);
 
         TextView bgAlphaVal = valueBadge(activity, th, prefs.getBgAlpha() + "%");
         SeekBar bgAlphaBar = new SeekBar(activity);
         bgAlphaBar.setMax(100);
         bgAlphaBar.setProgress(prefs.getBgAlpha());
-        glassCard.addView(sliderHeader(activity, th, "背景不透明度（<100% 透出壁纸）", bgAlphaVal));
+        glassCard.addView(sliderHeader(activity, th, "배경 불투명도(100% 미만이면 배경 비침)", bgAlphaVal));
         glassCard.addView(bgAlphaBar);
 
         // Local offline StackBlur wallpaper (shared across 壁纸透视 & 纯透壁纸; 100% opaque, zero glitches)
@@ -281,17 +281,17 @@ final class SettingsSheetHelper {
         final boolean[] customWallDraft = { prefs.isCustomWallpaperEnabled() && hasCustomWall };
 
         TextView customWallStatus = subText(activity, th, customWallDraft[0]
-                ? "本地壁纸：已启用（壁纸透视 / 纯透通用，零残影 / 零黑底）"
+                ? "로컬 배경: 사용 중(배경 비침 / 순수 배경 공용, 잔상·검은 배경 없음)"
                 : (hasCustomWall
-                    ? "本地壁纸：已缓存（切到壁纸透视 / 纯透自动复用，无需重选）"
-                    : "本地壁纸：未选择（选一次图全预设通用，彻底去桌面残影与黑底）"));
+                    ? "로컬 배경: 캐시됨(배경 비침 / 순수 배경 전환 시 자동 재사용)"
+                    : "로컬 배경: 미선택(한 번 선택하면 모든 프리셋 공용, 잔상·검은 배경 제거)"));
         customWallStatus.setPadding(0, th.dp(activity, 8), 0, th.dp(activity, 6));
         glassCard.addView(customWallStatus);
 
         LinearLayout wallBtnRow = new LinearLayout(activity);
         wallBtnRow.setOrientation(LinearLayout.HORIZONTAL);
         TextView pickWallBtn = ghostButton(activity, th,
-                hasCustomWall ? "更换本地壁纸" : "选择本地壁纸（推荐）", th.colorAccent);
+                hasCustomWall ? "로컬 배경 이미지 변경" : "로컬 배경 이미지 선택(추천)", th.colorAccent);
         pickWallBtn.setOnClickListener(v -> {
             dialog.dismiss();
             host.requestPickCustomWallpaper();
@@ -301,7 +301,7 @@ final class SettingsSheetHelper {
         wallBtnRow.addView(pickWallBtn, pwLp);
 
         if (hasCustomWall) {
-            TextView clearWallBtn = ghostButton(activity, th, "清除壁纸", th.colorDanger);
+            TextView clearWallBtn = ghostButton(activity, th, "배경 지우기", th.colorDanger);
             clearWallBtn.setOnClickListener(v -> {
                 dialog.dismiss();
                 host.clearCustomWallpaper();
@@ -310,7 +310,7 @@ final class SettingsSheetHelper {
         }
         glassCard.addView(wallBtnRow);
 
-        Switch wallpaperSw = styledSwitch(activity, th, "系统实时壁纸透明（部分 ROM 不保留模糊）", prefs.isWallpaperBg());
+        Switch wallpaperSw = styledSwitch(activity, th, "시스템 실시간 배경 투명(일부 ROM은 흐림 미지원)", prefs.isWallpaperBg());
         glassCard.addView(wallpaperSw);
 
         TextView blurVal = valueBadge(activity, th, prefs.getBlurRadius() + "px");
@@ -320,28 +320,28 @@ final class SettingsSheetHelper {
         blurBar.setEnabled(customWallDraft[0] || (prefs.isWallpaperBg() && Build.VERSION.SDK_INT >= 31));
         glassCard.addView(sliderHeader(activity, th,
                 customWallDraft[0]
-                        ? "壁纸模糊半径（本地离线高斯模糊）"
-                        : (Build.VERSION.SDK_INT >= 31 ? "壁纸模糊半径（系统实时 · 视 ROM 支持）" : "壁纸模糊半径（选本地壁纸后可用）"),
+                        ? "배경 흐림 반경(로컬 오프라인 가우시안 흐림)"
+                        : (Build.VERSION.SDK_INT >= 31 ? "배경 흐림 반경(시스템 실시간 · ROM 지원 여부에 따름)" : "배경 흐림 반경(로컬 배경 선택 후 사용 가능)"),
                 blurVal));
         glassCard.addView(blurBar);
         pLook.addView(glassCard);
 
         // Card 4: Display & Side Rail
-        LinearLayout railCard = cardGroup(activity, th, "显示与右侧分类栏");
-        railCard.addView(fieldLabel(activity, th, "分类栏显示样式"));
+        LinearLayout railCard = cardGroup(activity, th, "표시와 오른쪽 분류 바");
+        railCard.addView(fieldLabel(activity, th, "분류 바 표시 스타일"));
         Spinner tabDisplaySpinner = styledSpinner(activity, th, new String[]{
-                "仅文字（默认）", "图标 + 文字", "纯图标极简模式"});
+                "텍스트만(기본)", "아이콘 + 텍스트", "아이콘만(미니멀)"});
         tabDisplaySpinner.setSelection(prefs.getTabDisplayMode());
         railCard.addView(tabDisplaySpinner);
 
-        Switch hideNamesSw = styledSwitch(activity, th, "隐藏应用名称（仅显示图标）", prefs.isHideNames());
-        Switch hideTabCountsSw = styledSwitch(activity, th, "隐藏分类栏应用数量", prefs.isHideTabCounts());
-        Switch hideEmptySw = styledSwitch(activity, th, "隐藏空分类（搭配细分分类更清爽）", prefs.isHideEmptyCats());
+        Switch hideNamesSw = styledSwitch(activity, th, "앱 이름 숨기기(아이콘만 표시)", prefs.isHideNames());
+        Switch hideTabCountsSw = styledSwitch(activity, th, "분류 바 앱 개수 숨기기", prefs.isHideTabCounts());
+        Switch hideEmptySw = styledSwitch(activity, th, "빈 분류 숨기기(세분화 분류와 함께 쓰면 깔끔)", prefs.isHideEmptyCats());
         railCard.addView(hideNamesSw);
         railCard.addView(hideTabCountsSw);
         railCard.addView(hideEmptySw);
 
-        TextView resetVisualBtn = ghostButton(activity, th, "恢复默认外观（锤子宫格）", th.colorAccent);
+        TextView resetVisualBtn = ghostButton(activity, th, "기본 디자인으로 복원(심리스 그리드)", th.colorAccent);
         LinearLayout.LayoutParams rvbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rvbLp.topMargin = th.dp(activity, 8);
@@ -385,27 +385,27 @@ final class SettingsSheetHelper {
             stylePresetChip(activity, th, pPure, isPure);
             stylePresetChip(activity, th, pFlat, isFlat);
             if (isBest) {
-                presetStatus.setText("当前挡位：锤子宫格 · 默认推荐");
+                presetStatus.setText("현재 프리셋: 심리스 그리드 · 기본 추천");
             } else if (isWall) {
                 presetStatus.setText(customWallDraft[0]
-                        ? "当前挡位：壁纸透视（本地离线模糊 · 零残影 / 零黑底）"
-                        : "当前挡位：壁纸透视（系统壁纸 · 选本地壁纸更稳）");
+                        ? "현재 프리셋: 배경 비침(로컬 오프라인 흐림 · 잔상/검은 배경 없음)"
+                        : "현재 프리셋: 배경 비침(시스템 배경 · 로컬 배경 선택이 더 안정적)");
             } else if (isPure) {
                 presetStatus.setText(customWallDraft[0]
-                        ? "当前挡位：纯透壁纸（本地原图 · 零残影 / 零蒙版）"
-                        : "当前挡位：纯透壁纸（系统壁纸 · 选本地壁纸彻底去残影）");
+                        ? "현재 프리셋: 순수 배경(로컬 원본 · 잔상/마스크 없음)"
+                        : "현재 프리셋: 순수 배경(시스템 배경 · 로컬 배경 선택 시 잔상 제거)");
             } else if (isFlat) {
-                presetStatus.setText("当前挡位：极简纯净（实心瓷砖）");
+                presetStatus.setText("현재 프리셋: 미니멀(불투명 타일)");
             } else if (customWallDraft[0]) {
-                presetStatus.setText("当前挡位：自定义（本地共享壁纸）");
+                presetStatus.setText("현재 프리셋: 사용자 지정(로컬 공용 배경)");
             } else {
-                presetStatus.setText("当前挡位：自定义");
+                presetStatus.setText("현재 프리셋: 사용자 지정");
             }
             customWallStatus.setText(customWallDraft[0]
-                    ? "本地壁纸：已启用（壁纸透视 / 纯透通用，零残影 / 零黑底）"
+                    ? "로컬 배경: 사용 중(배경 비침 / 순수 배경 공용, 잔상·검은 배경 없음)"
                     : (hasCustomWall
-                        ? "本地壁纸：已缓存（切到壁纸透视 / 纯透自动复用，无需重选）"
-                        : "本地壁纸：未选择（选一次图全预设通用，彻底去桌面残影与黑底）"));
+                        ? "로컬 배경: 캐시됨(배경 비침 / 순수 배경 전환 시 자동 재사용)"
+                        : "로컬 배경: 미선택(한 번 선택하면 모든 프리셋 공용, 잔상·검은 배경 제거)"));
         };
 
         Runnable applyBestPreset = () -> {
@@ -477,7 +477,7 @@ final class SettingsSheetHelper {
         });
         resetVisualBtn.setOnClickListener(v -> {
             applyBestPreset.run();
-            toast(activity, "已恢复「锤子宫格」默认外观，点击保存生效");
+            toast(activity, "「심리스 그리드」 기본 디자인으로 복원했습니다. 저장을 눌러 적용하세요");
         });
 
         glassSw.setOnCheckedChangeListener((b, c) -> { frostBar.setEnabled(c); refreshPresetState.run(); });
@@ -507,50 +507,50 @@ final class SettingsSheetHelper {
         LinearLayout pRules = tabPages[1];
         RuleEngine eng = repo.getRuleEngine();
         boolean usingRemote = repo.isUsingRemoteRules();
-        String ruleStatus = eng.getCategoryCount() + " 类 · " + eng.getExceptionCount() + " 条特例 · " + eng.getTokenCount() + " 条关键词";
+        String ruleStatus = eng.getCategoryCount() + "개 분류 · " + eng.getExceptionCount() + "개 예외 · " + eng.getTokenCount() + "개 키워드";
         if (usingRemote) {
             long ts = prefs.getRemoteRulesSyncMs();
-            String dateStr = ts > 0 ? new SimpleDateFormat("MM-dd HH:mm", Locale.ROOT).format(new Date(ts)) : "已同步";
-            ruleStatus += "\n来源：云端词典（" + dateStr + "）";
+            String dateStr = ts > 0 ? new SimpleDateFormat("MM-dd HH:mm", Locale.ROOT).format(new Date(ts)) : "동기화됨";
+            ruleStatus += "\n출처: 클라우드 사전(" + dateStr + ")";
         } else {
-            ruleStatus += "\n来源：安装包内置词典（免 Key 断网秒分类）";
+            ruleStatus += "\n출처: 앱 내장 사전(키 없이 오프라인 즉시 분류)";
         }
 
-        LinearLayout ecoCard = cardGroup(activity, th, "离线规则引擎（双引擎核心）");
+        LinearLayout ecoCard = cardGroup(activity, th, "오프라인 규칙 엔진(듀얼 엔진)");
         TextView ruleStatsTxt = subText(activity, th, ruleStatus);
         ruleStatsTxt.setPadding(0, 0, 0, th.dp(activity, 8));
         ecoCard.addView(ruleStatsTxt);
-        addActionRow(activity, th, ecoCard, "同步在线规则词典", "手动拉取最新规则 · 零后台流量", () -> {
+        addActionRow(activity, th, ecoCard, "온라인 규칙 사전 동기화", "수동으로 최신 규칙 받기 · 백그라운드 트래픽 없음", () -> {
             dialog.dismiss();
             RuleEcoHelper.showRuleSyncDialog(activity, host);
         }, true);
-        addActionRow(activity, th, ecoCard, "贡献我的分类规则", "勾选手动修改的应用一键投稿社区", () -> {
+        addActionRow(activity, th, ecoCard, "내 분류 규칙 제보", "직접 수정한 앱을 골라 커뮤니티에 제출", () -> {
             dialog.dismiss();
             RuleEcoHelper.showContributeRulesDialog(activity, host);
         }, false);
         pRules.addView(ecoCard);
 
-        LinearLayout manageCard = cardGroup(activity, th, "本地管理与数据");
-        addActionRow(activity, th, manageCard, "分类管理", "新增 / 重命名 / 合并 / 排序分类与换图标", () -> {
+        LinearLayout manageCard = cardGroup(activity, th, "로컬 관리와 데이터");
+        addActionRow(activity, th, manageCard, "분류 관리", "분류 추가·이름 변경·병합·정렬·아이콘 변경", () -> {
             dialog.dismiss();
             dialogs.showCategoryManager();
         }, true);
-        addActionRow(activity, th, manageCard, "自定义本地关键词规则", "最高优先级覆盖内置与云端词典", () -> {
+        addActionRow(activity, th, manageCard, "사용자 지정 로컬 키워드 규칙", "내장·클라우드 사전보다 우선 적용", () -> {
             dialog.dismiss();
             dialogs.showCustomRulesDialog();
         }, true);
-        addActionRow(activity, th, manageCard, "备份与恢复配置（JSON）", "导出或导入分类与外观设置（不含 Key）", () -> {
+        addActionRow(activity, th, manageCard, "설정 백업 및 복원(JSON)", "분류·디자인 설정 내보내기/가져오기(Key 제외)", () -> {
             dialog.dismiss();
             dialogs.showBackupDialog();
         }, false);
         pRules.addView(manageCard);
 
-        LinearLayout helpCard = cardGroup(activity, th, "教程与版本");
-        addActionRow(activity, th, helpCard, "使用教程", "应用内 3 步新手引导 / 在线图文指南", () -> {
+        LinearLayout helpCard = cardGroup(activity, th, "사용 안내와 버전");
+        addActionRow(activity, th, helpCard, "사용 안내", "앱 내 4단계 안내 / 온라인 문서", () -> {
             dialog.dismiss();
             dialogs.showGuideChooser();
         }, true);
-        addActionRow(activity, th, helpCard, "检查更新", "查询 GitHub Releases 最新签名版", () -> {
+        addActionRow(activity, th, helpCard, "업데이트 확인", "GitHub Releases 최신 서명 버전 확인", () -> {
             dialog.dismiss();
             dialogs.checkForUpdates();
         }, false);
@@ -561,17 +561,17 @@ final class SettingsSheetHelper {
         // ============================================================
         LinearLayout pEdge = tabPages[2];
 
-        LinearLayout permCard = cardGroup(activity, th, "系统权限与防误杀");
+        LinearLayout permCard = cardGroup(activity, th, "시스템 권한과 백그라운드 종료 방지");
         boolean hasUsage = UsageHelper.hasUsagePermission(activity);
         addActionRow(activity, th, permCard,
-                hasUsage ? "✓ 已授权「使用情况访问」" : "授权「使用情况访问」",
-                "提升「常用 / 最近」智能排序准确度",
+                hasUsage ? "✓ 「사용 정보 접근」 허용됨" : "「사용 정보 접근」 허용",
+                "「자주 쓰는 앱 / 최근」 스마트 정렬 정확도 향상",
                 () -> UsageHelper.openUsageSettings(activity), true);
         addActionRow(activity, th, permCard,
-                "防后台误杀（允许后台运行）",
-                "在系统耗电管理中设为「无限制」防止侧滑把手被清理",
+                "백그라운드 종료 방지(백그라운드 실행 허용)",
+                "시스템 배터리 설정에서 「제한 없음」으로 설정해 엣지 핸들이 정리되지 않게 하세요",
                 () -> {
-                    toast(activity, "请在「耗电管理 / 自启动」中允许后台运行");
+                    toast(activity, "「배터리 관리 / 자동 시작」에서 백그라운드 실행을 허용해 주세요");
                     try {
                         activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 Uri.parse("package:" + activity.getPackageName())));
@@ -579,8 +579,8 @@ final class SettingsSheetHelper {
                 }, false);
         pEdge.addView(permCard);
 
-        LinearLayout edgeCard = cardGroup(activity, th, "边缘侧滑把手");
-        Switch edgeSw = styledSwitch(activity, th, "启用屏幕边缘侧滑呼出把手",
+        LinearLayout edgeCard = cardGroup(activity, th, "화면 가장자리 핸들");
+        Switch edgeSw = styledSwitch(activity, th, "화면 가장자리 스와이프 핸들 사용",
                 prefs.isEdgeEnabled() && Settings.canDrawOverlays(activity));
         edgeCard.addView(edgeSw);
 
@@ -606,13 +606,13 @@ final class SettingsSheetHelper {
         View edgePreviewPill = new View(activity);
         edgePreviewBox.addView(edgePreviewPill, new FrameLayout.LayoutParams(th.dp(activity, 5), th.dp(activity, 40)));
 
-        edgeCard.addView(fieldLabel(activity, th, "停靠边缘"));
+        edgeCard.addView(fieldLabel(activity, th, "붙일 가장자리"));
         Spinner sideSpinner = styledSpinner(activity, th, new String[]{
-                "右侧边缘（推荐右手）", "左侧边缘（左手握持）"});
+                "오른쪽 가장자리(오른손 추천)", "왼쪽 가장자리(왼손 파지)"});
         sideSpinner.setSelection(prefs.getEdgeSide() == 1 ? 1 : 0);
         edgeCard.addView(sideSpinner);
 
-        edgeCard.addView(fieldLabel(activity, th, "把手色块颜色"));
+        edgeCard.addView(fieldLabel(activity, th, "핸들 색상"));
         Spinner colorSpinner = styledSpinner(activity, th, EdgeSidebarService.COLOR_LABELS);
         colorSpinner.setSelection(prefs.getEdgeColorIdx());
         edgeCard.addView(colorSpinner);
@@ -621,31 +621,31 @@ final class SettingsSheetHelper {
         SeekBar yBar = new SeekBar(activity);
         yBar.setMax(70);
         yBar.setProgress(Math.max(0, prefs.getEdgeYPct() - 15));
-        edgeCard.addView(sliderHeader(activity, th, "垂直位置（单手推荐 60–68%）", yVal));
+        edgeCard.addView(sliderHeader(activity, th, "세로 위치(한 손 추천 60~68%)", yVal));
         edgeCard.addView(yBar);
 
         TextView alphaVal = valueBadge(activity, th, prefs.getEdgeAlphaPct() + "%");
         SeekBar alphaBar = new SeekBar(activity);
         alphaBar.setMax(100);
         alphaBar.setProgress(prefs.getEdgeAlphaPct());
-        edgeCard.addView(sliderHeader(activity, th, "色块透明度（0% 完全隐形热区）", alphaVal));
+        edgeCard.addView(sliderHeader(activity, th, "투명도(0%면 터치 영역만 보이지 않음)", alphaVal));
         edgeCard.addView(alphaBar);
 
         TextView hVal = valueBadge(activity, th, prefs.getEdgeHeightDp() + "dp");
         SeekBar hBar = new SeekBar(activity);
         hBar.setMax(164);
         hBar.setProgress(Math.max(0, prefs.getEdgeHeightDp() - 36));
-        edgeCard.addView(sliderHeader(activity, th, "把手长度", hVal));
+        edgeCard.addView(sliderHeader(activity, th, "핸들 길이", hVal));
         edgeCard.addView(hBar);
 
         TextView wVal = valueBadge(activity, th, prefs.getEdgeWidthDp() + "dp");
         SeekBar wBar = new SeekBar(activity);
         wBar.setMax(18);
         wBar.setProgress(Math.max(0, prefs.getEdgeWidthDp() - 2));
-        edgeCard.addView(sliderHeader(activity, th, "把手粗细（触摸热区保底 16dp）", wVal));
+        edgeCard.addView(sliderHeader(activity, th, "핸들 굵기(터치 영역 최소 16dp 보장)", wVal));
         edgeCard.addView(wBar);
 
-        TextView resetEdgeBtn = ghostButton(activity, th, "恢复单手舒适默认（右缘 · 64% · 88×5dp）", th.colorAccent);
+        TextView resetEdgeBtn = ghostButton(activity, th, "한 손 편한 기본값 복원(오른쪽 · 64% · 88×5dp)", th.colorAccent);
         LinearLayout.LayoutParams rebLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rebLp.topMargin = th.dp(activity, 8);
@@ -680,8 +680,8 @@ final class SettingsSheetHelper {
                     ? new float[]{0, 0, r, r, r, r, 0, 0}
                     : new float[]{r, r, 0, 0, 0, 0, r, r});
             edgePreviewPill.setBackground(bg);
-            edgePreviewTxt.setText("实时预览：" + (isLeft ? "左缘" : "右缘") + " " + yPct + "% · 透明度 " + aPct + "%\n"
-                    + "长度 " + hDp + "dp · 宽度 " + wDp + "dp" + (aPct == 0 ? "（隐形热区）" : ""));
+            edgePreviewTxt.setText("실시간 미리보기: " + (isLeft ? "왼쪽" : "오른쪽") + " " + yPct + "% · 투명도 " + aPct + "%\n"
+                    + "길이 " + hDp + "dp · 너비 " + wDp + "dp" + (aPct == 0 ? "(보이지 않는 터치 영역)" : ""));
         };
 
         AdapterView.OnItemSelectedListener edgeSpinListener = new AdapterView.OnItemSelectedListener() {
@@ -707,7 +707,7 @@ final class SettingsSheetHelper {
             hBar.setProgress(PrefsStore.DEFAULT_EDGE_HEIGHT_DP - 36);
             wBar.setProgress(PrefsStore.DEFAULT_EDGE_WIDTH_DP - 2);
             refreshEdgePreview.run();
-            toast(activity, "已恢复单手舒适默认位置与外观，点击保存生效");
+            toast(activity, "한 손 편한 기본 위치와 모양으로 복원했습니다. 저장을 눌러 적용하세요");
         });
         refreshEdgePreview.run();
 
@@ -716,22 +716,22 @@ final class SettingsSheetHelper {
         // ============================================================
         LinearLayout pAi = tabPages[3];
 
-        LinearLayout aiCard = cardGroup(activity, th, "大模型接口配置（可选 · 免 Key 也可正常用）");
-        aiCard.addView(fieldLabel(activity, th, "服务商预设"));
+        LinearLayout aiCard = cardGroup(activity, th, "대형 언어 모델 인터페이스 설정(선택 · Key 없이도 정상 사용)");
+        aiCard.addView(fieldLabel(activity, th, "서비스 제공자 프리셋"));
         Spinner provSpinner = styledSpinner(activity, th, AiClient.PROVIDER_NAMES);
         provSpinner.setSelection(prefs.getAiProvider());
         aiCard.addView(provSpinner);
 
-        aiCard.addView(fieldLabel(activity, th, "接口地址（Base URL）"));
+        aiCard.addView(fieldLabel(activity, th, "인터페이스 주소(Base URL)"));
         EditText baseEt = styledField(activity, th, "https://…/v1", prefs.getAiBase(), false);
         aiCard.addView(baseEt);
 
-        aiCard.addView(fieldLabel(activity, th, "模型名称"));
+        aiCard.addView(fieldLabel(activity, th, "모델 이름"));
         EditText modelEt = styledField(activity, th, "model name", prefs.getAiModel(), false);
         aiCard.addView(modelEt);
 
-        aiCard.addView(fieldLabel(activity, th, "API Key（Keystore 硬件加密，本地 Ollama 可留空）"));
-        EditText keyEt = styledField(activity, th, "sk-… 或留空", prefs.getApiKey(), true);
+        aiCard.addView(fieldLabel(activity, th, "API Key(Keystore 하드웨어 암호화, 로컬 Ollama는 비워도 됨)"));
+        EditText keyEt = styledField(activity, th, "sk-… 또는 비워 두기", prefs.getApiKey(), true);
         aiCard.addView(keyEt);
 
         LinearLayout aiBtnRow = new LinearLayout(activity);
@@ -741,26 +741,26 @@ final class SettingsSheetHelper {
         abrLp.topMargin = th.dp(activity, 10);
         aiCard.addView(aiBtnRow, abrLp);
 
-        TextView freeKeyBtn = ghostButton(activity, th, "1分钟免费领 Key", th.colorAccent);
+        TextView freeKeyBtn = ghostButton(activity, th, "1분 무료 Key 발급", th.colorAccent);
         freeKeyBtn.setOnClickListener(v -> dialogs.showFreeKeyProvidersDialog());
         LinearLayout.LayoutParams fkbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         fkbLp.rightMargin = th.dp(activity, 8);
         aiBtnRow.addView(freeKeyBtn, fkbLp);
 
-        TextView testBtn = ghostButton(activity, th, "测试连接", th.colorText);
+        TextView testBtn = ghostButton(activity, th, "연결 테스트", th.colorText);
         aiBtnRow.addView(testBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         testBtn.setOnClickListener(v -> runDiagTest(activity, host, dialogs, testBtn, baseEt, modelEt, keyEt));
         pAi.addView(aiCard);
 
-        LinearLayout behaviorCard = cardGroup(activity, th, "分类策略与自定义诉求");
-        Switch jsonModeSw = styledSwitch(activity, th, "启用 JSON Mode（不支持时自动降级）", prefs.isAiJsonMode());
-        Switch incSw = styledSwitch(activity, th, "默认增量分类（仅处理新增或「其他」）", prefs.isAiIncremental());
+        LinearLayout behaviorCard = cardGroup(activity, th, "분류 전략과 사용자 요청");
+        Switch jsonModeSw = styledSwitch(activity, th, "JSON Mode 사용(미지원 시 자동 해제)", prefs.isAiJsonMode());
+        Switch incSw = styledSwitch(activity, th, "기본 증분 분류(새 앱 또는 「기타」만 처리)", prefs.isAiIncremental());
         behaviorCard.addView(jsonModeSw);
         behaviorCard.addView(incSw);
 
-        behaviorCard.addView(fieldLabel(activity, th, "自定义分类诉求（可选）"));
+        behaviorCard.addView(fieldLabel(activity, th, "사용자 지정 분류 요청(선택)"));
         EditText instEt = styledField(activity, th,
-                "例如：把科研/实验室应用单独分一类；Google 工具都放 Google系列",
+                "예: 연구/실험 앱은 따로 분류; Google 앱은 모두 Google 앱으로",
                 prefs.getAiInstruction(), false);
         instEt.setSingleLine(false);
         instEt.setMinLines(2);
@@ -768,11 +768,11 @@ final class SettingsSheetHelper {
         behaviorCard.addView(instEt);
         pAi.addView(behaviorCard);
 
-        LinearLayout privacyCard = cardGroup(activity, th, "隐私边界说明");
+        LinearLayout privacyCard = cardGroup(activity, th, "개인정보 경계 안내");
         TextView note = subText(activity, th,
-                "• 仅在你主动点击「AI 分类」时将待分类应用名称和包名发送至你选择的接口。\n"
-                        + "• API Key 经 Android Keystore (AES-256-GCM) 加密存储，不进入云备份与导出 JSON。\n"
-                        + "• 远程接口默认强制 HTTPS，仅 localhost / 127.0.0.1 允许 HTTP。");
+                "• 「AI 분류」를 직접 눌렀을 때만 분류 대상 앱 이름과 패키지명을 사용자가 선택한 인터페이스로 전송합니다.\n"
+                        + "• API Key는 Android Keystore(AES-256-GCM)로 암호화 저장되며 클라우드 백업과 내보내기 JSON에 포함되지 않습니다.\n"
+                        + "• 원격 인터페이스는 HTTPS를 강제하며 localhost / 127.0.0.1만 HTTP를 허용합니다.");
         privacyCard.addView(note);
         pAi.addView(privacyCard);
 
@@ -805,14 +805,14 @@ final class SettingsSheetHelper {
         footer.setPadding(th.dp(activity, 16), th.dp(activity, 10), th.dp(activity, 16), th.dp(activity, 14));
         footer.setBackgroundColor(th.night ? Color.parseColor("#111827") : Color.parseColor("#F4F6FA"));
 
-        TextView cancelBtn = ghostButton(activity, th, "取消", th.colorSub);
+        TextView cancelBtn = ghostButton(activity, th, "취소", th.colorSub);
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(0, th.dp(activity, 44), 1f);
         cbLp.rightMargin = th.dp(activity, 10);
         footer.addView(cancelBtn, cbLp);
 
         TextView saveBtn = new TextView(activity);
-        saveBtn.setText("保存设置");
+        saveBtn.setText("설정 저장");
         saveBtn.setTextSize(14.5f);
         saveBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         saveBtn.setTextColor(Color.WHITE);
@@ -863,7 +863,7 @@ final class SettingsSheetHelper {
                     wBar.getProgress() + 2,
                     colorSpinner.getSelectedItemPosition());
             if (wantEdge && !Settings.canDrawOverlays(activity)) {
-                toast(activity, "请先授予悬浮窗权限以开启边缘侧滑把手");
+                toast(activity, "엣지 핸들을 켜려면 화면 위에 표시 권한을 먼저 허용하세요");
                 try {
                     activity.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + activity.getPackageName())));
@@ -872,7 +872,7 @@ final class SettingsSheetHelper {
                 host.toggleEdgeService(wantEdge);
             }
             dialog.dismiss();
-            toast(activity, "已保存设置");
+            toast(activity, "설정을 저장했습니다");
             host.onAppearanceChanged();
         });
         footer.addView(saveBtn, new LinearLayout.LayoutParams(0, th.dp(activity, 44), 1.6f));
@@ -934,7 +934,7 @@ final class SettingsSheetHelper {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(th.dp(activity, 18), th.dp(activity, 4), th.dp(activity, 14), th.dp(activity, 10));
         TextView title = new TextView(activity);
-        title.setText("更多工具");
+        title.setText("더보기 도구");
         title.setTextSize(19);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         title.setTextColor(th.colorText);
@@ -959,100 +959,100 @@ final class SettingsSheetHelper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Group 1: 分类与规则生态
-        LinearLayout g1 = cardGroup(activity, th, "分类与规则生态");
-        addActionRow(activity, th, g1, "分类管理", "增删 / 改名 / 合并 / 排序与换图标", () -> {
+        LinearLayout g1 = cardGroup(activity, th, "분류와 규칙 생태계");
+        addActionRow(activity, th, g1, "분류 관리", "추가·삭제 / 이름 변경 / 병합 / 정렬 / 아이콘 변경", () -> {
             dialog.dismiss();
             dialogs.showCategoryManager();
         }, true);
-        addActionRow(activity, th, g1, "同步在线规则词典", "手动拉取最新词典 · 零后台流量", () -> {
+        addActionRow(activity, th, g1, "온라인 규칙 사전 동기화", "최신 사전 수동 받기 · 백그라운드 트래픽 없음", () -> {
             dialog.dismiss();
             RuleEcoHelper.showRuleSyncDialog(activity, host);
         }, true);
-        addActionRow(activity, th, g1, "贡献我的分类规则", "勾选手动修改的应用一键投稿社区", () -> {
+        addActionRow(activity, th, g1, "내 분류 규칙 제보", "직접 수정한 앱을 골라 커뮤니티에 제출", () -> {
             dialog.dismiss();
             RuleEcoHelper.showContributeRulesDialog(activity, host);
         }, true);
-        addActionRow(activity, th, g1, "自定义本地关键词规则", "最高优先级关键词映射", () -> {
+        addActionRow(activity, th, g1, "사용자 지정 로컬 키워드 규칙", "최우선 키워드 매핑", () -> {
             dialog.dismiss();
             dialogs.showCustomRulesDialog();
         }, true);
-        addActionRow(activity, th, g1, "批量多选管理应用", "一次为多个应用添加/修改标签", () -> {
+        addActionRow(activity, th, g1, "여러 앱 선택 일괄 관리", "여러 앱의 태그를 한 번에 추가/수정", () -> {
             dialog.dismiss();
             host.enterMultiSelect(null);
         }, false);
         body.addView(g1);
 
         // Group 2: AI 与数据
-        LinearLayout g2 = cardGroup(activity, th, "AI 与数据");
+        LinearLayout g2 = cardGroup(activity, th, "AI와 데이터");
         if (prefs.hasAiSnapshot()) {
-            addActionRow(activity, th, g2, "撤销上次 AI 分类结果", "一键回滚到上一次分类前状态", () -> {
+            addActionRow(activity, th, g2, "마지막 AI 분류 결과 되돌리기", "원클릭으로 직전 상태로 롤백", () -> {
                 dialog.dismiss();
                 int n = prefs.undoLastAiSnapshot();
                 host.getRepo().reResolveAllCategories(host.getAllApps());
                 host.onDataChanged(true);
-                toast(activity, "已回滚 " + n + " 个应用的 AI 分类");
+                toast(activity, "앱 " + n + "개의 AI 분류를 롤백했습니다");
             }, true);
         }
-        addActionRow(activity, th, g2, "全量 AI 重新分类", "忽略增量缓存，重新精细归类（保留手动锁定）", () -> {
+        addActionRow(activity, th, g2, "전체 AI 재분류", "증분 캐시 무시하고 정밀 재분류(수동 고정 유지)", () -> {
             dialog.dismiss();
             new AlertDialog.Builder(activity, th.dialogThemeRes())
-                    .setTitle("全量 AI 分类")
-                    .setMessage("将把所有非手动锁定的应用发送给 AI 重新精细归类（允许一应用多类重复出现，并传入已知应用纠错提示；手动锁定不会被覆盖）。")
-                    .setPositiveButton("开始", (d, w) -> {
+                    .setTitle("전체 AI 분류")
+                    .setMessage("수동 고정되지 않은 모든 앱을 AI로 정밀 재분류합니다(한 앱이 여러 분류에 중복 가능, 알려진 앱 교정 힌트 전달, 수동 고정은 덮어쓰지 않음).")
+                    .setPositiveButton("시작", (d, w) -> {
                         if (activity instanceof MainActivity) {
                             ((MainActivity) activity).startAiClassify(false);
                         }
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton("취소", null)
                     .show();
         }, true);
-        addActionRow(activity, th, g2, "清空 AI 缓存", "恢复使用最新离线规则词典", () -> {
+        addActionRow(activity, th, g2, "AI 캐시 비우기", "최신 오프라인 규칙 사전으로 복귀", () -> {
             dialog.dismiss();
             new AlertDialog.Builder(activity, th.dialogThemeRes())
-                    .setTitle("清空 AI 缓存")
-                    .setMessage("将清除所有 AI 分类缓存，恢复使用最新离线规则（手动锁定过的分类会保留）。")
-                    .setPositiveButton("清空并恢复", (d, w) -> {
+                    .setTitle("AI 캐시 비우기")
+                    .setMessage("모든 AI 분류 캐시를 지우고 최신 오프라인 규칙으로 되돌립니다(수동 고정 분류는 유지).")
+                    .setPositiveButton("비우고 복원", (d, w) -> {
                         int n = prefs.clearAllAiCache();
                         host.getRepo().reResolveAllCategories(host.getAllApps());
                         host.onDataChanged(true);
-                        toast(activity, "已恢复离线规则（清理 " + n + " 项缓存）");
+                        toast(activity, "오프라인 규칙으로 복원(캐시 " + n + "건 정리)");
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton("취소", null)
                     .show();
         }, true);
-        addActionRow(activity, th, g2, "备份与恢复配置（JSON）", "导出或导入设置与分类（不含 API Key）", () -> {
+        addActionRow(activity, th, g2, "설정 백업 및 복원(JSON)", "설정과 분류 내보내기/가져오기(API Key 제외)", () -> {
             dialog.dismiss();
             dialogs.showBackupDialog();
         }, false);
         body.addView(g2);
 
         // Group 3: 帮助与关于
-        LinearLayout g3 = cardGroup(activity, th, "帮助与关于");
-        addActionRow(activity, th, g3, "使用教程", "应用内 3 步新手引导 / 在线图文指南", () -> {
+        LinearLayout g3 = cardGroup(activity, th, "도움말과 정보");
+        addActionRow(activity, th, g3, "사용 안내", "앱 내 4단계 안내 / 온라인 문서", () -> {
             dialog.dismiss();
             dialogs.showGuideChooser();
         }, true);
-        addActionRow(activity, th, g3, "检查更新", "GitHub Releases 最新签名版检测", () -> {
+        addActionRow(activity, th, g3, "업데이트 확인", "GitHub Releases 최신 서명 버전 확인", () -> {
             dialog.dismiss();
             dialogs.checkForUpdates();
         }, true);
-        addActionRow(activity, th, g3, "支持作者 / 请喝杯咖啡", "自愿支持，无广告无弹窗", () -> {
+        addActionRow(activity, th, g3, "원작자 후원하기", "자발적 후원 · 광고·팝업 없음", () -> {
             dialog.dismiss();
             dialogs.showSponsorDialog();
         }, true);
-        addActionRow(activity, th, g3, "关于 智能分类抽屉 v" + ver, "零第三方依赖 · 双引擎极轻量插件", () -> {
+        addActionRow(activity, th, g3, "정보: 스마트 앱 서랍 v" + ver, "서드파티 의존성 0 · 듀얼 엔진 초경량", () -> {
             dialog.dismiss();
             new AlertDialog.Builder(activity, th.dialogThemeRes())
-                    .setTitle("智能分类抽屉 v" + ver)
-                    .setMessage("纯原生 Java 11 · 零第三方依赖 · 极轻量应用分类增强插件\n\n"
-                            + "• 双引擎：免 Key 离线词典（" + eng.getCategoryCount() + " 类 / "
-                            + eng.getExceptionCount() + " 特例 / " + eng.getTokenCount() + " 关键词）+ 可选大模型 AI 细分类\n"
-                            + "• 手动云端词典同步（jsDelivr / GitHub Raw，零后台）+ 一键规则投稿\n"
-                            + "• 锤子宫格无缝细线卡片 + 第三方图标包适配\n"
-                            + "• 24 枚内置矢量分类图标 + 自定义相册图标\n"
-                            + "• 单手边缘把手防后台误杀 + 微信/支付宝自愿支持入口")
-                    .setNeutralButton("使用教程", (d, w) -> dialogs.showGuideChooser())
-                    .setPositiveButton("知道了", null)
+                    .setTitle("스마트 앱 서랍 v" + ver)
+                    .setMessage("순수 네이티브 Java 11 · 서드파티 의존성 0 · 초경량 앱 분류 보조 앱\n\n"
+                            + "• 듀얼 엔진: 키 없는 오프라인 사전(" + eng.getCategoryCount() + "개 분류 / "
+                            + "예외 " + eng.getExceptionCount() + "개 / 키워드 " + eng.getTokenCount() + "개) + 선택형 LLM AI 세분류\n"
+                            + "• 수동 클라우드 사전 동기화(jsDelivr / GitHub Raw, 백그라운드 없음) + 원클릭 규칙 제보\n"
+                            + "• 심리스 그리드 얇은 구분선 타일 + 서드파티 아이콘팩 지원\n"
+                            + "• 내장 벡터 분류 아이콘 24종 + 갤러리 이미지 아이콘\n"
+                            + "• 한 손 엣지 핸들 + 백그라운드 종료 방지 + 원작자 후원 입구")
+                    .setNeutralButton("사용 안내", (d, w) -> dialogs.showGuideChooser())
+                    .setPositiveButton("확인", null)
                     .show();
         }, false);
         body.addView(g3);
@@ -1082,12 +1082,12 @@ final class SettingsSheetHelper {
         String model = modelEt.getText().toString().trim();
         String key = keyEt.getText().toString().trim();
         if (base.isEmpty() || model.isEmpty()) {
-            toast(activity, "请先填写接口地址和模型");
+            toast(activity, "인터페이스 주소와 모델을 먼저 입력하세요");
             return;
         }
         testBtn.setEnabled(false);
         final long t0 = System.currentTimeMillis();
-        final AtomicReference<String> stage = new AtomicReference<>("准备中");
+        final AtomicReference<String> stage = new AtomicReference<>("준비 중");
         final AtomicBoolean done = new AtomicBoolean(false);
         final Handler h = new Handler(Looper.getMainLooper());
         final AiClient testClient = new AiClient();
@@ -1102,17 +1102,17 @@ final class SettingsSheetHelper {
                     if (done.compareAndSet(false, true)) {
                         testClient.cancelAsync();
                         testBtn.setEnabled(true);
-                        testBtn.setText("测试连接");
+                        testBtn.setText("연결 테스트");
                         new AlertDialog.Builder(activity, th.dialogThemeRes())
-                                .setTitle("连接测试超时")
-                                .setMessage("VPN状态：" + (vpnActive ? "已检测到 VPN" : "未检测到 VPN")
-                                        + "\n卡住阶段：" + stage.get() + "（已超过 38s）\n\n"
-                                        + "建议切换 VPN 节点或检查分流规则，或改用 DeepSeek / 通义千问 / 硅基流动。")
-                                .setPositiveButton("知道了", null).show();
+                                .setTitle("연결 테스트 시간 초과")
+                                .setMessage("VPN 상태: " + (vpnActive ? "VPN 감지됨" : "VPN 미감지")
+                                        + "\n멈춘 단계: " + stage.get() + " (38초 초과)\n\n"
+                                        + "VPN 노드를 바꾸거나 분할 터널 규칙을 확인하고, DeepSeek / Qwen DashScope / SiliconFlow 등을 시도해 보세요.")
+                                .setPositiveButton("확인", null).show();
                     }
                     return;
                 }
-                testBtn.setText("测试中 " + secs + "s…");
+                testBtn.setText("테스트 중 " + secs + "s…");
                 h.postDelayed(this, 500);
             }
         };
@@ -1123,7 +1123,7 @@ final class SettingsSheetHelper {
             try {
                 msg = testClient.diagnoseConnection(base, model, key, vpnActive, stage::set);
             } catch (Throwable t) {
-                msg = "测试异常：" + (t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
+                msg = "테스트 오류: " + (t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
             }
             final String finalMsg = msg;
             activity.runOnUiThread(() -> {
@@ -1131,11 +1131,11 @@ final class SettingsSheetHelper {
                 h.removeCallbacksAndMessages(null);
                 if (!host.isAlive()) return;
                 testBtn.setEnabled(true);
-                testBtn.setText("测试连接");
+                testBtn.setText("연결 테스트");
                 new AlertDialog.Builder(activity, th.dialogThemeRes())
-                        .setTitle("连接诊断结果")
+                        .setTitle("연결 진단 결과")
                         .setMessage(finalMsg)
-                        .setPositiveButton("知道了", null)
+                        .setPositiveButton("확인", null)
                         .show();
             });
         }, "ai-diag-test").start();

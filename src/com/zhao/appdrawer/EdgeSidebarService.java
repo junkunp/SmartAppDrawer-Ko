@@ -31,7 +31,7 @@ public class EdgeSidebarService extends Service {
     private static final int NOTIF_ID = 201;
 
     public static final String[] COLOR_LABELS = {
-            "Google 蓝（默认）", "柔和灰白", "青碧", "珊瑚红", "曜石黑"
+            "Google 블루(기본)", "소프트 그레이", "틸 청록", "코랄 레드", "옵시디언 블랙"
     };
     public static final int[] COLOR_RGB = {
             0x1A73E8, 0xE8EAED, 0x0E7C86, 0xEA4335, 0x1F2937
@@ -77,7 +77,7 @@ public class EdgeSidebarService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null && Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(
-                        CHANNEL_ID, "边缘侧滑把手保活", NotificationManager.IMPORTANCE_MIN);
+                        CHANNEL_ID, "엣지 핸들 상시 실행", NotificationManager.IMPORTANCE_MIN);
                 ch.setShowBadge(false);
                 ch.setSound(null, null);
                 ch.enableVibration(false);
@@ -92,8 +92,8 @@ public class EdgeSidebarService extends Service {
                     ? new Notification.Builder(this, CHANNEL_ID)
                     : new Notification.Builder(this);
             nb.setSmallIcon(R.drawable.ic_tile_drawer)
-                    .setContentTitle("智能分类 · 边缘把手已就绪")
-                    .setContentText("侧滑屏幕边缘即可随时呼出应用抽屉")
+                    .setContentTitle("스마트 앱 서랍 · 엣지 핸들 준비됨")
+                    .setContentText("화면 가장자리를 밀어 언제든 앱 서랍을 엽니다")
                     .setOngoing(true)
                     .setContentIntent(pi);
 
@@ -135,7 +135,7 @@ public class EdgeSidebarService extends Service {
         int yOffset = Math.round((dm.heightPixels * (yPct / 100f)) - dm.heightPixels / 2f);
 
         FrameLayout container = new FrameLayout(this);
-        container.setContentDescription("呼出智能分类抽屉");
+        container.setContentDescription("스마트 앱 서랍 열기");
 
         View pill = new View(this);
         GradientDrawable bg = new GradientDrawable();

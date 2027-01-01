@@ -43,11 +43,11 @@ public class AiClient {
     public static final String[] PROVIDER_NAMES = {
             "Gemini",
             "DeepSeek",
-            "通义千问 DashScope",
-            "硅基流动 SiliconFlow",
-            "魔搭 ModelScope",
-            "本地 Ollama (免Key)",
-            "自定义 OpenAI 兼容"
+            "Qwen DashScope(알리바바)",
+            "SiliconFlow(실리콘플로우)",
+            "ModelScope(모델스코프)",
+            "로컬 Ollama(키 불필요)",
+            "사용자 지정 OpenAI 호환"
     };
     public static final String[] PROVIDER_BASES = {
             "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -134,7 +134,7 @@ public class AiClient {
             if (ruleHints != null) {
                 List<String> h = ruleHints.get(a.pkg);
                 if (h != null && !h.isEmpty()) {
-                    list.append("|已知:");
+                    list.append("|알려진:");
                     for (int i = 0; i < h.size(); i++) {
                         if (i > 0) list.append('、');
                         list.append(h.get(i));
@@ -144,18 +144,18 @@ public class AiClient {
             list.append('\n');
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("你是为「强迫症懒人」设计的安卓应用精细分类助手。\n");
-        sb.append("1.宁细勿粗：严禁为省分类把不同用途的应用硬塞进「生活服务」「工具」「其他」等大杂烩。");
-        sb.append("哪怕只有1-2个应用，只要用途明确就应新建精准细分分类（推荐2-4字，如：外卖、餐饮美食、买菜生鲜、快递物流、政务社保、缴费通信、运动健康、求职招聘、房产租房、浏览器、天气、网盘、阅读、票务、车控、数码社区、网络代理、密码安全、记账、股票基金等）。\n");
-        sb.append("2.允许重复（一应用多类）：明显横跨多个场景时返回1-3个标签，最核心放第1位。示例：淘宝闪购→[\"外卖\",\"购物支付\"]，美团→[\"外卖\",\"餐饮美食\"]，支付宝→[\"购物支付\",\"金融银行\"]，Google Maps→[\"Google系列\",\"出行地图\"]，交管12123→[\"政务社保\",\"出行地图\"]。\n");
-        sb.append("3.语义一致时复用已有分类名，避免同义词分裂（已有「外卖」就勿再建「外卖配送」，已有「运动健康」就勿再建「健康生活」，已有「购物支付」就勿再建「购物」）。\n");
-        sb.append("4.纠错规则：若某行带「已知:...」，请保留该核心标签（仅可补充次要标签）。特别注意：「商城/购物」类子应用（如抖音商城）归购物而非视频音乐；Kromite/Cromite 是浏览器而非阅读；Lindo 是 LINUX DO 社区客户端而非阅读；Eta Flat 是 AI 助手而非桌面美化/图标包。\n");
-        sb.append("已有分类（仅贴切时复用，不贴切请大胆新建细分）：").append(cats).append("。\n");
+        sb.append("당신은 「완벽주의 성향의 게으른 사용자」를 위한 안드로이드 앱 정밀 분류 도우미입니다.\n");
+        sb.append("1.세분화 우선: 분류를 아끼려고 용도가 다른 앱을 「생활서비스」「도구」「기타」 같은 잡탕 분류에 밀어 넣지 마세요. ");
+        sb.append("앱이 1~2개뿐이어도 용도가 분명하면 정확한 세부 분류를 새로 만드세요(2~4글자 권장. 예: 배달, 외식·카페, 장보기·마트, 택배·배송, 공공·행정, 통신·공과금, 운동·건강, 취업·구인, 부동산·주거, 브라우저, 날씨, 클라우드, 독서, 예매, 차량제어, IT·커뮤니티, VPN·프록시, 비밀번호·보안, 가계부, 주식·펀드 등).\n");
+        sb.append("2.중복 허용(한 앱에 여러 분류): 여러 상황에 걸치면 1~3개 태그를 반환하고 가장 핵심적인 것을 1번째에 두세요. 예: 카카오페이→[\"쇼핑·결제\",\"금융·은행\"], 카카오맵→[\"지도·교통\"], 네이버 지도→[\"지도·교통\"], Google Maps→[\"Google 앱\",\"지도·교통\"], 쿠팡→[\"쇼핑·결제\"]。\n");
+        sb.append("3.의미가 같으면 기존 분류명을 재사용해 동의어가 갈라지지 않게 하세요(이미 「배달」이 있으면 「배달앱」을 새로 만들지 말고, 이미 「운동·건강」이 있으면 「건강」을 새로 만들지 말고, 이미 「쇼핑·결제」가 있으면 「쇼핑」을 새로 만들지 마세요).\n");
+        sb.append("4.오류 교정 규칙: 어떤 줄에 「알려진:...」이 붙어 있으면 그 핵심 태그를 유지하세요(보조 태그만 추가 가능). 특히 쇼핑 성격의 하위 앱은 쇼핑으로(영상 아님), Kromite/Cromite는 브라우저(독서 아님), Lindo는 LINUX DO 커뮤니티 클라이언트(독서 아님), Eta Flat은 AI 도우미(런처 꾸미기/아이콘팩 아님)입니다.\n");
+        sb.append("기존 분류(딱 맞을 때만 재사용, 안 맞으면 과감히 새로 만드세요): ").append(cats).append(".\n");
         String inst = userInstruction == null ? "" : userInstruction.trim();
         if (!inst.isEmpty()) {
-            sb.append("用户诉求（最高优先级）：").append(inst).append("。\n");
+            sb.append("사용자 요청(최우선): ").append(inst).append(".\n");
         }
-        sb.append("仅返回JSON对象{\"包名\":[\"分类1\",\"分类2\"]}，分类名<=6字(最长12字)，无解释/无思考/无代码块：\n").append(list);
+        sb.append("JSON 객체 {\"패키지명\":[\"분류1\",\"분류2\"]} 만 반환하세요. 분류명은 6글자 이하(최대 12글자), 설명/사고/코드블록 없이:\n").append(list);
         return sb.toString();
     }
 
@@ -210,19 +210,19 @@ public class AiClient {
                                      boolean vpnActive, ProgressListener listener) {
         StringBuilder report = new StringBuilder();
         String chatUrl = buildChatUrl(baseUrl);
-        report.append("VPN状态：").append(vpnActive ? "已检测到 VPN" : "未检测到 VPN").append('\n');
+        report.append("VPN 상태: ").append(vpnActive ? "VPN 감지됨" : "VPN 미감지").append('\n');
 
         URL parsed;
         try {
             parsed = new URL(chatUrl);
         } catch (Exception e) {
-            return report.append("× 接口地址无效：").append(chatUrl).toString();
+            return report.append("× 인터페이스 주소가 올바르지 않습니다: ").append(chatUrl).toString();
         }
         String host = parsed.getHost();
         int port = parsed.getPort() > 0 ? parsed.getPort() : ("https".equalsIgnoreCase(parsed.getProtocol()) ? 443 : 80);
 
         // Stage 1: DNS resolution (hard 4s cap because bionic DNS ignores HttpURLConnection timeout)
-        if (listener != null) listener.onStatus("DNS解析中");
+        if (listener != null) listener.onStatus("DNS 조회 중");
         long tDns = System.currentTimeMillis();
         java.net.InetAddress[] addrs;
         java.util.concurrent.ExecutorService dnsPool = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -232,36 +232,36 @@ public class AiClient {
             addrs = f.get(4, java.util.concurrent.TimeUnit.SECONDS);
             long dnsMs = System.currentTimeMillis() - tDns;
             String firstIp = (addrs != null && addrs.length > 0) ? addrs[0].getHostAddress() : "?";
-            report.append("✓ DNS 解析：").append(firstIp).append("（").append(dnsMs).append("ms）\n");
+            report.append("✓ DNS 조회: ").append(firstIp).append(" (").append(dnsMs).append("ms)\n");
         } catch (java.util.concurrent.TimeoutException e) {
-            return report.append("× DNS 解析超时（>4s）：").append(host)
+            return report.append("× DNS 조회 시간 초과(>4s): ").append(host)
                     .append("\n\n").append(endpointHint(baseUrl)).toString();
         } catch (Throwable e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
-            return report.append("× DNS 解析失败：").append(cause.getMessage())
+            return report.append("× DNS 조회 실패: ").append(cause.getMessage())
                     .append("\n\n").append(endpointHint(baseUrl)).toString();
         } finally {
             dnsPool.shutdownNow();
         }
 
         // Stage 2: TCP reachability (hard 5s cap; local TUN VPN may ACK in 1ms)
-        if (listener != null) listener.onStatus("TCP连接" + port);
+        if (listener != null) listener.onStatus("TCP 연결 " + port);
         long tTcp = System.currentTimeMillis();
         try (java.net.Socket sock = new java.net.Socket()) {
             sock.connect(new java.net.InetSocketAddress(addrs[0], port), 5000);
             long tcpMs = System.currentTimeMillis() - tTcp;
-            report.append("✓ TCP ").append(port).append(" 连通（").append(tcpMs).append("ms）\n");
+            report.append("✓ TCP ").append(port).append(" 연결됨(").append(tcpMs).append("ms)\n");
         } catch (Throwable e) {
             long tcpMs = System.currentTimeMillis() - tTcp;
-            return report.append("× TCP ").append(port).append(" 连接失败（").append(tcpMs).append("ms）：")
+            return report.append("× TCP ").append(port).append(" 연결 실패(").append(tcpMs).append("ms): ")
                     .append(e.getClass().getSimpleName()).append(" - ").append(e.getMessage())
-                    .append("\n说明：域名能解析但端口连不通，通常是网络被拦截或代理未覆盖本应用。")
+                    .append("\n안내: 도메인은 조회되지만 포트 연결이 안 되는 경우, 보통 네트워크 차단이나 프록시가 이 앱을 거치지 않는 상태입니다.")
                     .append("\n\n").append(endpointHint(baseUrl)).toString();
         }
 
         // Stage 2b: Real TLS handshake (proves VPN proxy node actually forwards traffic to host!)
         if ("https".equalsIgnoreCase(parsed.getProtocol())) {
-            if (listener != null) listener.onStatus("TLS握手中");
+            if (listener != null) listener.onStatus("TLS 핸드셰이크 중");
             long tTls = System.currentTimeMillis();
             try (java.net.Socket raw = new java.net.Socket()) {
                 raw.connect(new java.net.InetSocketAddress(addrs[0], port), 5000);
@@ -276,21 +276,21 @@ public class AiClient {
                     ssl.setSSLParameters(sp);
                     ssl.startHandshake();
                     long tlsMs = System.currentTimeMillis() - tTls;
-                    report.append("✓ TLS 握手成功（").append(tlsMs).append("ms，")
+                    report.append("✓ TLS 핸드셰이크 성공(").append(tlsMs).append("ms, ")
                             .append(ssl.getSession().getProtocol()).append("）\n");
                 }
             } catch (Throwable e) {
                 long tlsMs = System.currentTimeMillis() - tTls;
-                return report.append("× TLS 握手失败（").append(tlsMs).append("ms）：")
+                return report.append("× TLS 핸드셰이크 실패(").append(tlsMs).append("ms): ")
                         .append(e.getClass().getSimpleName()).append(" - ").append(e.getMessage())
-                        .append("\n说明：TCP 1ms 只是本地 VPN 接管了连接，但远程节点无法与 ").append(host)
-                        .append(" 完成加密握手。请切换 VPN 节点或检查分流规则！")
+                        .append("\n안내: TCP 1ms 응답은 로컬 VPN이 연결만 가로챈 것이고 원격 노드가 ").append(host)
+                        .append(" 와(과) 암호화 핸드셰이크를 완료하지 못한 것입니다. VPN 노드를 바꾸거나 분할 터널 규칙을 확인하세요!")
                         .toString();
             }
         }
 
         // Stage 2c: Lightweight HTTP GET probe (verifies server RTT independently of model inference)
-        if (listener != null) listener.onStatus("HTTP探测中");
+        if (listener != null) listener.onStatus("HTTP 응답 확인 중");
         String probeUrl = isGeminiOpenAiEndpoint(baseUrl)
                 ? "https://generativelanguage.googleapis.com/v1beta/models"
                 : (baseUrl.endsWith("/") ? baseUrl + "models" : baseUrl + "/models");
@@ -309,30 +309,30 @@ public class AiClient {
             }
             int code = probeConn.getResponseCode();
             long httpMs = System.currentTimeMillis() - tHttp;
-            report.append("✓ HTTP 往返正常（").append(httpMs).append("ms，状态 ").append(code).append("）\n");
+            report.append("✓ HTTP 왕복 정상(").append(httpMs).append("ms, 상태 ").append(code).append(")\n");
         } catch (Throwable e) {
             long httpMs = System.currentTimeMillis() - tHttp;
-            report.append("! HTTP 探测异常（").append(httpMs).append("ms）：")
+            report.append("! HTTP 확인 이상(").append(httpMs).append("ms): ")
                     .append(e.getClass().getSimpleName()).append(" - ").append(e.getMessage()).append('\n');
         } finally {
             if (probeConn != null) try { probeConn.disconnect(); } catch (Throwable ignored) {}
         }
 
         // Stage 3: Actual HTTP API POST (single attempt, 20s read timeout, no temperature for Gemini 3+)
-        if (listener != null) listener.onStatus("等待模型回复");
+        if (listener != null) listener.onStatus("모델 응답 대기 중");
         long tApi = System.currentTimeMillis();
         try {
             String effort = preferredReasoningEffort(baseUrl, model);
-            String resp = sendWithRetry(baseUrl, model, apiKey, "请只回复：OK", false,
+            String resp = sendWithRetry(baseUrl, model, apiKey, "OK라고만 답하세요", false,
                     false, effort, 20000, 1, null);
             long apiMs = System.currentTimeMillis() - tApi;
             String clean = stripThinkingAndFences(resp);
             if (clean.length() > 40) clean = clean.substring(0, 40) + "…";
-            report.append("✓ 模型返回成功（").append(apiMs).append("ms）：").append(clean);
+            report.append("✓ 모델 응답 성공(").append(apiMs).append("ms): ").append(clean);
             return report.toString();
         } catch (Throwable e) {
             long apiMs = System.currentTimeMillis() - tApi;
-            return report.append("× 模型调用失败（").append(apiMs).append("ms）：")
+            return report.append("× 모델 호출 실패(").append(apiMs).append("ms): ")
                     .append(e.getClass().getSimpleName()).append(" - ")
                     .append(e.getMessage() != null ? e.getMessage() : "").toString();
         }
@@ -344,7 +344,7 @@ public class AiClient {
                                  ProgressListener listener) throws Exception {
         String url = buildChatUrl(baseUrl);
         if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            throw new Exception("接口地址必须以 https:// 或 http:// 开头");
+            throw new Exception("인터페이스 주소는 https:// 또는 http://로 시작해야 합니다");
         }
 
         boolean jsonMode = tryJsonMode;
@@ -353,12 +353,12 @@ public class AiClient {
         Exception lastErr = null;
 
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            if (cancelled) throw new IOException("已取消");
+            if (cancelled) throw new IOException("취소됨");
             try {
                 if (listener != null) {
                     listener.onStatus(attempt == 0
-                            ? (stream ? "正在连接接口（流式）…" : "正在连接接口…")
-                            : "正在第 " + (attempt + 1) + " 次尝试…");
+                            ? (stream ? "인터페이스 연결 중(스트리밍)…" : "인터페이스 연결 중…")
+                            : "재시도 중(" + (attempt + 1) + "번째)…");
                 }
                 return sendOnce(url, model, apiKey, prompt, jsonMode, stream, reasoningEffort, readTimeoutMs, listener);
             } catch (HttpStatusException e) {
@@ -382,7 +382,7 @@ public class AiClient {
                 }
                 if (e.code == 429 || e.code == 500 || e.code == 502 || e.code == 503 || e.code == 504) {
                     if (attempt + 1 < maxAttempts) {
-                        if (listener != null) listener.onStatus("服务商返回 HTTP " + e.code + "，2秒后重试…");
+                        if (listener != null) listener.onStatus("서비스 제공자 HTTP " + e.code + " 응답, 2초 후 재시도…");
                         sleepBackoff(attempt);
                         continue;
                     }
@@ -393,40 +393,40 @@ public class AiClient {
                 if (stream && attempt == 0 && maxAttempts > 1) {
                     // Some proxies buffer SSE streams; fallback to non-streaming once on timeout
                     stream = false;
-                    if (listener != null) listener.onStatus("流式响应超时，切换普通模式重试…");
+                    if (listener != null) listener.onStatus("스트리밍 응답 시간 초과, 일반 모드로 재시도…");
                     continue;
                 }
                 if (attempt + 1 < maxAttempts) {
-                    if (listener != null) listener.onStatus("响应超时，正在重试…");
+                    if (listener != null) listener.onStatus("응답 시간 초과, 재시도 중…");
                     sleepBackoff(attempt);
                     continue;
                 }
-                throw new Exception("请求超时（超过 " + (readTimeoutMs / 1000) + " 秒无响应）。" + endpointHint(baseUrl));
+                throw new Exception("요청 시간 초과(" + (readTimeoutMs / 1000) + "초 동안 응답 없음). " + endpointHint(baseUrl));
             } catch (IOException e) {
                 if (cancelled) throw e;
                 lastErr = e;
                 if (!shouldRetryOnException(e)) {
-                    throw new Exception("无法连接服务商：" + e.getMessage() + "。" + endpointHint(baseUrl));
+                    throw new Exception("서비스 제공자에 연결할 수 없습니다: " + e.getMessage() + ". " + endpointHint(baseUrl));
                 }
                 if (attempt + 1 < maxAttempts) {
-                    if (listener != null) listener.onStatus("网络波动，2秒后重试…");
+                    if (listener != null) listener.onStatus("네트워크 불안정, 2초 후 재시도…");
                     sleepBackoff(attempt);
                     continue;
                 }
-                throw new Exception("网络错误：" + e.getMessage() + "。" + endpointHint(baseUrl));
+                throw new Exception("네트워크 오류: " + e.getMessage() + ". " + endpointHint(baseUrl));
             }
         }
-        throw lastErr != null ? lastErr : new Exception("请求失败");
+        throw lastErr != null ? lastErr : new Exception("요청 실패");
     }
 
     private String endpointHint(String baseUrl) {
         if (isGeminiOpenAiEndpoint(baseUrl)) {
-            return "若在国内网络环境，请检查代理是否覆盖本应用，或改用 DeepSeek / 通义千问 / 硅基流动。";
+            return "네트워크 환경에 따라 프록시가 이 앱을 거치는지 확인하거나, DeepSeek / Qwen DashScope / SiliconFlow 등 다른 제공자를 시도해 보세요.";
         }
         if (baseUrl != null && (baseUrl.contains("127.0.0.1") || baseUrl.contains("localhost"))) {
-            return "请确认本地 Ollama 服务已启动。";
+            return "로컬 Ollama 서비스가 실행 중인지 확인하세요.";
         }
-        return "请检查网络或接口地址，也可点设置里的「测试连接」排查。";
+        return "네트워크나 인터페이스 주소를 확인하고, 설정의 「연결 테스트」로 점검해 보세요.";
     }
 
     private String sendOnce(String urlStr, String model, String apiKey, String prompt,
@@ -513,7 +513,7 @@ public class AiClient {
         try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
             String line;
             while ((line = br.readLine()) != null) {
-                if (cancelled) throw new IOException("已取消");
+                if (cancelled) throw new IOException("취소됨");
                 String piece = extractSseDelta(line);
                 if (piece == null) continue;
                 if (DONE_SENTINEL.equals(piece)) break;
@@ -572,7 +572,7 @@ public class AiClient {
     private void sleepBackoff(int attempt) throws InterruptedException {
         long ms = Math.min(4000L, (long) Math.pow(2, attempt) * 1500L);
         for (long elapsed = 0; elapsed < ms; elapsed += 200L) {
-            if (cancelled) throw new InterruptedException("已取消");
+            if (cancelled) throw new InterruptedException("취소됨");
             Thread.sleep(Math.min(200L, ms - elapsed));
         }
     }
@@ -643,7 +643,7 @@ public class AiClient {
         String cleaned = stripThinkingAndFences(rawContent);
         String jsonStr = extractBalancedJsonObject(cleaned);
         if (jsonStr == null) {
-            throw new Exception("AI 返回内容无法解析为 JSON 对象，请重试");
+            throw new Exception("AI 응답을 JSON 객체로 해석할 수 없습니다. 다시 시도해 주세요");
         }
         JSONObject obj = new JSONObject(jsonStr);
         Map<String, List<String>> out = new LinkedHashMap<>();
@@ -704,7 +704,7 @@ public class AiClient {
         final int code;
         final String bodyLower;
         HttpStatusException(int code, String compactBody) {
-            super("服务商返回 HTTP " + code + (compactBody.isEmpty() ? "" : "：" + compactBody));
+            super("서비스 제공자 HTTP " + code + (compactBody.isEmpty() ? "" : ": " + compactBody));
             this.code = code;
             this.bodyLower = compactBody.toLowerCase(Locale.ROOT);
         }

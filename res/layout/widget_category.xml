@@ -21,7 +21,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="常用"
+            android:text="자주 쓰는 앱"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -35,7 +35,7 @@
             android:paddingTop="2dp"
             android:paddingRight="8dp"
             android:paddingBottom="2dp"
-            android:text="全部 ›"
+            android:text="전체 ›"
             android:textColor="#D2E3FC"
             android:textSize="11sp" />
     </LinearLayout>
@@ -57,7 +57,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="暂无应用"
+        android:text="앱 없음"
         android:textColor="#AAB4BE"
         android:textSize="12sp"
         android:visibility="gone" />

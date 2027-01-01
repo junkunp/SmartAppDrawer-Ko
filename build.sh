@@ -6,14 +6,15 @@ SDK="${ANDROID_SDK_ROOT:-/opt/android-sdk}"
 BT="$SDK/build-tools/35.0.0"
 PLATFORM="$SDK/platforms/android-35/android.jar"
 BUILD="$ROOT/build"
-OUT_APK="$ROOT/dist/智能分类抽屉-v2.6.8.apk"
+VERSION_NAME="${APP_VERSION_NAME:-2.6.8-ko.1}"
+OUT_APK="$ROOT/dist/SmartAppDrawer-KO-v${VERSION_NAME}.apk"
 KEYSTORE="${APP_KS_PATH:-$ROOT/keystore/appdrawer-release.jks}"
 KS_ALIAS="${APP_KS_ALIAS:-appdrawer}"
 KS_PASS="${APP_KS_PASS:-}"
 
 if [ -z "$KS_PASS" ]; then
-  echo "ERROR: 请先通过环境变量设置签名密码，例如："
-  echo "  export APP_KS_PASS=\"你的签名密码\""
+  echo "ERROR: APP_KS_PASS 환경변수에 서명 비밀번호를 먼저 설정하세요. 예:"
+  echo "  export APP_KS_PASS=\"your-keystore-password\""
   echo "  ./build.sh"
   exit 1
 fi
@@ -65,7 +66,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -keypass "$KS_PASS" \
     -alias "$KS_ALIAS" \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=SmartAppDrawer Release, OU=App, O=SmartAppDrawer, C=CN" >/dev/null 2>&1
+    -dname "CN=SmartAppDrawer-KO Release, OU=App, O=SmartAppDrawer-KO, C=KR" >/dev/null 2>&1
 fi
 
 "$BT/apksigner" sign \

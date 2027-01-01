@@ -87,7 +87,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private static final int AI_MODE_ALL = 2;
     private static final int AI_MODE_CURRENT_TAB = 3;
 
-    private static final String[] SORT_LABELS = {"名称", "常用", "最近", "新装"};
+    private static final String[] SORT_LABELS = {"이름", "자주 쓰는 앱", "최근", "설치순"};
 
     private ThemeUtils theme;
     private PrefsStore prefs;
@@ -357,10 +357,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
             try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                 if (os != null) {
                     os.write(prefs.exportBackupJson().getBytes(StandardCharsets.UTF_8));
-                    toast("配置已导出（不含 API Key）");
+                    toast("설정을 내보냈습니다(API Key 제외)");
                 }
             } catch (Exception e) {
-                toast("导出失败：" + e.getMessage());
+                toast("내보내기 실패: " + e.getMessage());
             }
         } else if (requestCode == REQ_IMPORT_JSON) {
             try (InputStream is = getContentResolver().openInputStream(uri);
@@ -374,13 +374,13 @@ public class MainActivity extends Activity implements DialogsController.Host {
                         repo.reResolveAllCategories(allApps);
                         onAppearanceChanged();
                         CategoryWidgetProvider.refreshAll(this);
-                        toast("配置已恢复");
+                        toast("설정을 복원했습니다");
                     } else {
-                        toast("JSON 格式无效");
+                        toast("JSON 형식이 올바르지 않습니다");
                     }
                 }
             } catch (Exception e) {
-                toast("导入失败：" + e.getMessage());
+                toast("가져오기 실패: " + e.getMessage());
             }
         } else if (requestCode == REQ_PICK_CAT_ICON) {
             final String targetCat = pendingIconCatName;
@@ -393,16 +393,16 @@ public class MainActivity extends Activity implements DialogsController.Host {
                     if (spec != null) {
                         prefs.setCategoryIconSpec(targetCat, spec);
                         buildChips();
-                        toast("已更新「" + targetCat + "」图标");
+                        toast("「" + targetCat + "」 아이콘을 업데이트했습니다");
                     } else {
-                        toast("图片读取失败，请换一张重试");
+                        toast("이미지를 읽지 못했습니다. 다른 이미지로 다시 시도하세요");
                     }
                 });
             }, "save-cat-icon").start();
         } else if (requestCode == REQ_PICK_WALLPAPER) {
             final int gen = ++wallpaperReqGen;
             final int blurPx = prefs.getBlurRadius();
-            toast("正在处理本地模糊壁纸…");
+            toast("로컬 흐린 배경 이미지를 처리하는 중…");
             new Thread(() -> {
                 boolean ok = WallpaperBlurHelper.saveSourceFromUri(this, uri);
                 Bitmap bmp = ok ? WallpaperBlurHelper.loadOrRender(this, blurPx) : null;
@@ -419,10 +419,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
                         customWallpaperBlurPx = blurPx;
                         onAppearanceChanged();
                         toast(lowered
-                                ? "已启用本地离线模糊壁纸（背景已设为 24% 透出）"
-                                : "已启用本地离线模糊壁纸（稳定不掉模糊）");
+                                ? "로컬 오프라인 흐린 배경을 켰습니다(배경 투명도 24%로 설정)"
+                                : "로컬 오프라인 흐린 배경을 켰습니다(흐림이 안정적으로 유지됩니다)");
                     } else {
-                        toast("壁纸图片读取失败，请换一张重试（上限 24MB）");
+                        toast("배경 이미지를 읽지 못했습니다. 다른 이미지로 다시 시도하세요(최대 24MB)");
                     }
                 });
             }, "save-wallpaper").start();
@@ -498,7 +498,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         header.setPadding(dp(2), dp(4), dp(2), dp(4));
 
         titleView = new TextView(this);
-        titleView.setText("智能分类");
+        titleView.setText("스마트 앱 서랍");
         titleView.setTextSize(22);
         titleView.setLetterSpacing(-0.02f);
         titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -511,7 +511,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         aiBtn.setElevation(dp(2));
         aiBtn.setClickable(true);
         aiBtn.setFocusable(true);
-        aiBtn.setContentDescription("使用 AI 智能分类");
+        aiBtn.setContentDescription("AI 스마트 분류 사용");
         ImageView sparkleIv = new ImageView(this);
         sparkleIv.setImageResource(R.drawable.ic_sparkle);
         sparkleIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -519,7 +519,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         spLp.rightMargin = dp(5);
         aiBtn.addView(sparkleIv, spLp);
         TextView aiTv = new TextView(this);
-        aiTv.setText("AI 分类");
+        aiTv.setText("AI 분류");
         aiTv.setTextSize(12.5f);
         aiTv.setTextColor(Color.WHITE);
         aiTv.setLetterSpacing(0.01f);
@@ -535,7 +535,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         moreBtn.setImageResource(R.drawable.ic_more);
         moreBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         moreBtn.setPadding(dp(9), dp(9), dp(9), dp(9));
-        moreBtn.setContentDescription("更多工具");
+        moreBtn.setContentDescription("더보기 도구");
         moreBtn.setOnClickListener(v -> dialogs.showMoreMenu());
         LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(dp(36), dp(36));
         moreLp.rightMargin = dp(6);
@@ -545,7 +545,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         gearBtn.setImageResource(R.drawable.ic_settings);
         gearBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         gearBtn.setPadding(dp(9), dp(9), dp(9), dp(9));
-        gearBtn.setContentDescription("设置");
+        gearBtn.setContentDescription("설정");
         gearBtn.setOnClickListener(v -> dialogs.showSettings());
         header.addView(gearBtn, new LinearLayout.LayoutParams(dp(36), dp(36)));
         root.addView(header);
@@ -557,7 +557,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         statusRow.setPadding(dp(2), dp(2), dp(2), dp(7));
 
         statusView = new TextView(this);
-        statusView.setText("正在扫描应用…");
+        statusView.setText("앱 스캔 중…");
         statusView.setTextSize(12);
         statusView.setSingleLine(true);
         statusView.setEllipsize(TextUtils.TruncateAt.END);
@@ -569,7 +569,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         sortChip.setLetterSpacing(0.01f);
         sortChip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         sortChip.setPadding(dp(11), dp(5), dp(11), dp(5));
-        sortChip.setContentDescription("切换排序方式");
+        sortChip.setContentDescription("정렬 방식 변경");
         sortChip.setOnClickListener(v -> {
             int next = (prefs.getSortMode() + 1) % SORT_LABELS.length;
             prefs.setSortMode(next);
@@ -593,7 +593,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         searchWrap.addView(searchIcon, sIconLp);
 
         searchBox = new EditText(this);
-        searchBox.setHint("搜索全部应用（名称 / 拼音 / 首字母）");
+        searchBox.setHint("전체 앱 검색(이름 / 초성 / 키워드)");
         searchBox.setSingleLine(true);
         searchBox.setTextSize(13.5f);
         searchBox.setBackground(null);
@@ -626,7 +626,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         clearBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         clearBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
         clearBtn.setVisibility(View.GONE);
-        clearBtn.setContentDescription("清空搜索");
+        clearBtn.setContentDescription("검색어 지우기");
         clearBtn.setOnClickListener(v -> searchBox.setText(""));
         searchWrap.addView(clearBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
 
@@ -644,29 +644,29 @@ public class MainActivity extends Activity implements DialogsController.Host {
         multiCountView.setTextSize(13);
         multiBar.addView(multiCountView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        multiBar.addView(miniActionBtn("设为分类", v -> {
+        multiBar.addView(miniActionBtn("분류 지정", v -> {
             List<AppItem> list = selectedItems();
-            if (list.isEmpty()) { toast("请先选择应用"); return; }
+            if (list.isEmpty()) { toast("먼저 앱을 선택하세요"); return; }
             dialogs.showTagEditor(list, this::exitMultiSelect);
         }));
-        multiBar.addView(miniActionBtn("重置自动", v -> {
+        multiBar.addView(miniActionBtn("자동으로 초기화", v -> {
             List<AppItem> list = selectedItems();
             for (AppItem a : list) prefs.clearManualLock(a.pkg);
             repo.reResolveAllCategories(allApps);
             exitMultiSelect();
             onDataChanged(true);
-            toast("已重置 " + list.size() + " 个应用");
+            toast("앱 " + list.size() + "개를 초기화했습니다");
         }));
-        multiBar.addView(miniActionBtn("隐藏/显示", v -> {
+        multiBar.addView(miniActionBtn("숨기기/표시", v -> {
             List<AppItem> list = selectedItems();
             boolean hide = !RuleEngine.TAB_HIDDEN.equals(currentTab);
             for (AppItem a : list) prefs.setHidden(a.pkg, hide);
             repo.reResolveAllCategories(allApps);
             exitMultiSelect();
             onDataChanged(true);
-            toast((hide ? "已隐藏 " : "已恢复显示 ") + list.size() + " 个应用");
+            toast((hide ? "숨김 " : "표시 복원 ") + list.size() + "개 앱");
         }));
-        multiBar.addView(miniActionBtn("退出", v -> exitMultiSelect()));
+        multiBar.addView(miniActionBtn("끝내기", v -> exitMultiSelect()));
 
         LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -730,7 +730,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             AppItem item = shown.get(position);
             if (multiSelectMode) {
                 if (!selectedPkgs.add(item.pkg)) selectedPkgs.remove(item.pkg);
-                multiCountView.setText("已选 " + selectedPkgs.size() + " 个");
+                multiCountView.setText("선택 " + selectedPkgs.size() + "개");
                 adapter.notifyDataSetChanged();
             } else {
                 launchApp(item);
@@ -741,7 +741,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             AppItem item = shown.get(position);
             if (multiSelectMode) {
                 if (!selectedPkgs.add(item.pkg)) selectedPkgs.remove(item.pkg);
-                multiCountView.setText("已选 " + selectedPkgs.size() + " 个");
+                multiCountView.setText("선택 " + selectedPkgs.size() + "개");
                 adapter.notifyDataSetChanged();
             } else {
                 showAppMenu(item);
@@ -867,7 +867,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
     private void updateSortChip() {
         int m = prefs.getSortMode();
-        sortChip.setText("排序：" + SORT_LABELS[m] + " ▾");
+        sortChip.setText("정렬: " + SORT_LABELS[m] + " ▾");
     }
 
     private void updateGridColumns(int gridWidthPx) {
@@ -1056,7 +1056,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 chipView = box;
             }
 
-            chipView.setContentDescription(tab + "，" + count + "个应用");
+            chipView.setContentDescription(tab + ", 앱 " + count + "개");
             if (Build.VERSION.SDK_INT >= 26) {
                 chipView.setTooltipText(tab);
             }
@@ -1126,7 +1126,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             shown.add(a);
         }
 
-        final Collator zhCollator = Collator.getInstance(Locale.CHINA);
+        final Collator koCollator = Collator.getInstance(Locale.KOREAN);
         final int sortMode = prefs.getSortMode();
         Collections.sort(shown, (a, b) -> {
             // Pinned apps always float to the top inside visible tabs
@@ -1144,19 +1144,19 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 int ic = Long.compare(b.installTimeMs, a.installTimeMs);
                 if (ic != 0) return ic;
             }
-            int nameCmp = zhCollator.compare(a.label, b.label);
+            int nameCmp = koCollator.compare(a.label, b.label);
             return nameCmp != 0 ? nameCmp : a.pkg.compareTo(b.pkg);
         });
 
         if (!initialLoadDone) {
-            statusView.setText("正在扫描应用…");
+            statusView.setText("앱 스캔 중…");
         } else if (RuleEngine.TAB_COMMON.equals(currentTab) && shown.isEmpty() && !isSearching) {
-            statusView.setText("常用还是空的，点开几次应用或授权使用统计即可");
+            statusView.setText("자주 쓰는 앱이 비어 있습니다. 앱을 몇 번 열거나 사용 정보 접근을 허용해 주세요");
         } else if (isSearching) {
-            String scopeLabel = searchHidden ? "已隐藏" : "全部搜索";
-            statusView.setText(scopeLabel + " · " + shown.size() + " 个 · 回车直启");
+            String scopeLabel = searchHidden ? RuleEngine.TAB_HIDDEN : "전체 검색";
+            statusView.setText(scopeLabel + " · " + shown.size() + "개 · Enter로 바로 열기");
         } else {
-            statusView.setText(currentTab + " · " + shown.size() + " 个 · 长按管理");
+            statusView.setText(currentTab + " · " + shown.size() + "개 · 길게 눌러 관리");
         }
         adapter.notifyDataSetChanged();
     }
@@ -1164,7 +1164,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private void launchApp(AppItem item) {
         Intent launch = getPackageManager().getLaunchIntentForPackage(item.pkg);
         if (launch == null) {
-            toast("无法打开 " + item.label);
+            toast("열 수 없습니다: " + item.label);
             return;
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -1177,7 +1177,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             item.smartScore = UsageHelper.computeSmartScore(item, System.currentTimeMillis());
             CategoryWidgetProvider.refreshAll(this);
         } catch (Exception e) {
-            toast("打开失败：" + item.label);
+            toast("열기 실패: " + item.label);
         }
     }
 
@@ -1186,62 +1186,62 @@ public class MainActivity extends Activity implements DialogsController.Host {
         List<String> labels = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
 
-        labels.add("打开");
+        labels.add("열기");
         actions.add(() -> launchApp(app));
 
         // Android 7.1+ App Shortcuts when launcher host permission is available
         List<ShortcutInfo> shortcuts = queryAppShortcuts(app.pkg);
         if (!shortcuts.isEmpty()) {
-            labels.add("应用快捷方式（" + shortcuts.size() + "）");
+            labels.add("앱 바로가기(" + shortcuts.size() + ")");
             actions.add(() -> showShortcutsDialog(app, shortcuts));
         }
 
         if (!isVirtualTab(currentTab) && !RuleEngine.CAT_OTHER.equals(currentTab) && app.hasCategory(currentTab)) {
             final String tabToDrop = currentTab;
             labels.add(app.tags.size() > 1
-                    ? "从「" + tabToDrop + "」移除（保留其余分类）"
-                    : "从「" + tabToDrop + "」移至「其他」");
+                    ? "「" + tabToDrop + "」에서 제거(나머지 분류 유지)"
+                    : "「" + tabToDrop + "」에서 「기타」로 이동");
             actions.add(() -> {
                 prefs.removeTagFromApp(app, tabToDrop);
                 repo.reResolveAllCategories(allApps);
                 onDataChanged(true);
-                toast("已从「" + tabToDrop + "」移出：" + app.label);
+                toast("「" + tabToDrop + "」에서 제외: " + app.label);
             });
         }
 
-        labels.add("编辑标签（当前：" + app.formattedTags() + "）");
+        labels.add("분류 편집(현재: " + app.formattedTags() + ")");
         actions.add(() -> dialogs.showTagEditor(Collections.singletonList(app), null));
 
         if (app.manualLocked) {
-            labels.add("重置为自动 / AI 分类");
+            labels.add("자동 / AI 분류로 초기화");
             actions.add(() -> {
                 prefs.clearManualLock(app.pkg);
                 repo.reResolveAllCategories(allApps);
                 onDataChanged(true);
-                toast("已恢复自动分类：" + app.label);
+                toast("자동 분류로 복원: " + app.label);
             });
         }
 
-        labels.add(app.pinned ? "取消置顶" : "置顶此应用");
+        labels.add(app.pinned ? "고정 해제" : "이 앱 고정");
         actions.add(() -> {
             prefs.setPinned(app.pkg, !app.pinned);
             app.pinned = !app.pinned;
             onDataChanged(true);
-            toast(app.pinned ? "已置顶" : "已取消置顶");
+            toast(app.pinned ? "고정했습니다" : "고정을 해제했습니다");
         });
 
-        labels.add(app.hidden ? "恢复显示" : "隐藏此应用");
+        labels.add(app.hidden ? "표시 복원" : "이 앱 숨기기");
         actions.add(() -> {
             prefs.setHidden(app.pkg, !app.hidden);
             app.hidden = !app.hidden;
             onDataChanged(true);
-            toast(app.hidden ? "已移入「已隐藏」" : "已恢复显示");
+            toast(app.hidden ? "「숨긴 앱」으로 이동" : "표시를 복원했습니다");
         });
 
-        labels.add("多选批量管理");
+        labels.add("여러 개 선택 일괄 관리");
         actions.add(() -> enterMultiSelect(app));
 
-        labels.add("应用信息");
+        labels.add("앱 정보");
         actions.add(() -> {
             Intent info = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + app.pkg));
@@ -1249,10 +1249,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
             try { startActivity(info); } catch (Throwable ignored) {}
         });
 
-        labels.add("卸载应用");
+        labels.add("앱 삭제");
         actions.add(() -> {
             Intent del = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + app.pkg));
-            try { startActivity(del); } catch (Throwable e) { toast("无法发起卸载"); }
+            try { startActivity(del); } catch (Throwable e) { toast("삭제를 시작할 수 없습니다"); }
         });
 
         new AlertDialog.Builder(this, theme.dialogThemeRes())
@@ -1284,7 +1284,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             names[i] = l != null ? l.toString() : shortcuts.get(i).getId();
         }
         new AlertDialog.Builder(this, theme.dialogThemeRes())
-                .setTitle(app.label + " · 快捷方式")
+                .setTitle(app.label + " · 바로가기")
                 .setItems(names, (d, which) -> {
                     try {
                         LauncherApps la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
@@ -1293,7 +1293,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
                             prefs.recordLaunch(app.pkg);
                         }
                     } catch (Throwable e) {
-                        toast("无法启动快捷方式");
+                        toast("바로가기를 실행할 수 없습니다");
                     }
                 })
                 .show();
@@ -1304,12 +1304,12 @@ public class MainActivity extends Activity implements DialogsController.Host {
         String base = prefs.getAiBase();
         String model = prefs.getAiModel();
         if (base.isEmpty() || model.isEmpty()) {
-            toast("先在设置里填好接口地址和模型");
+            toast("설정에서 인터페이스 주소와 모델을 먼저 입력하세요");
             dialogs.showSettings();
             return;
         }
         if (allApps.isEmpty()) {
-            toast("应用还没扫描完，稍等一下");
+            toast("아직 앱 스캔 중입니다. 잠시만 기다려 주세요");
             return;
         }
         int onlyOther = countAiCandidates(AI_MODE_ONLY_OTHER, null);
@@ -1323,22 +1323,22 @@ public class MainActivity extends Activity implements DialogsController.Host {
             int curCount = countAiCandidates(AI_MODE_CURRENT_TAB, currentTab);
             if (curCount > 0) {
                 final String tabTarget = currentTab;
-                labels.add("拆分重排当前分类「" + tabTarget + "」（" + curCount + " 个）— 推荐");
+                labels.add("현재 분류 「" + tabTarget + "」 세분화 재정렬(" + curCount + "개) — 추천");
                 actions.add(() -> startAiClassifyForCategory(tabTarget));
             }
         }
-        labels.add("极速补分类（仅「其他」未识别：" + onlyOther + " 个）");
+        labels.add("빠른 분류 보완(「기타」 미분류만: " + onlyOther + "개)");
         actions.add(() -> startAiClassifyMode(AI_MODE_ONLY_OTHER, null));
-        labels.add("全量精细重排（" + all + " 个，允许跨类重复，3 路并发）");
+        labels.add("전체 정밀 재정렬(" + all + "개, 중복 허용, 3개 동시 처리)");
         actions.add(() -> startAiClassifyMode(AI_MODE_ALL, null));
-        labels.add("仅未经过 AI 的应用（" + noAi + " 个，3 路并发）");
+        labels.add("AI를 거치지 않은 앱만(" + noAi + "개, 3개 동시 처리)");
         actions.add(() -> startAiClassifyMode(AI_MODE_NO_AI, null));
 
         new AlertDialog.Builder(this, theme.dialogThemeRes())
-                .setTitle("选择 AI 分类范围（" + provName + "）")
+                .setTitle("AI 분류 범위 선택(" + provName + ")")
                 .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
-                .setNeutralButton("设置/测速", (d, w) -> dialogs.showSettings())
-                .setNegativeButton("取消", null)
+                .setNeutralButton("설정/연결 테스트", (d, w) -> dialogs.showSettings())
+                .setNegativeButton("취소", null)
                 .show();
     }
 
@@ -1372,7 +1372,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         String model = prefs.getAiModel();
         String key = prefs.getApiKey();
         if (base.isEmpty() || model.isEmpty()) {
-            toast("先在设置里填好接口地址和模型");
+            toast("설정에서 인터페이스 주소와 모델을 먼저 입력하세요");
             dialogs.showSettings();
             return;
         }
@@ -1383,7 +1383,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             return;
         }
         if (allApps.isEmpty()) {
-            toast("应用还没扫描完，稍等一下");
+            toast("아직 앱 스캔 중입니다. 잠시만 기다려 주세요");
             return;
         }
 
@@ -1404,12 +1404,12 @@ public class MainActivity extends Activity implements DialogsController.Host {
         }
         if (candidates.isEmpty()) {
             new AlertDialog.Builder(this, theme.dialogThemeRes())
-                    .setTitle("当前范围无需分类")
+                    .setTitle("현재 범위에는 분류할 앱이 없습니다")
                     .setMessage(mode == AI_MODE_ONLY_OTHER
-                            ? "本地规则已将所有应用分类（没有「其他」项）。是否对全部应用执行 AI 精细多标签重排？"
-                            : "没有待处理应用（手动锁定的应用不会被 AI 覆盖）。是否全量重新分类？")
-                    .setPositiveButton("全量并发重排", (d, w) -> startAiClassifyMode(AI_MODE_ALL, null))
-                    .setNegativeButton("取消", null)
+                            ? "로컬 규칙이 모든 앱을 분류했습니다(「기타」 없음). 전체 앱에 대해 AI 정밀 다중 태그 재정렬을 실행할까요?"
+                            : "처리할 앱이 없습니다(수동 고정 앱은 AI가 덮어쓰지 않음). 전체를 다시 분류할까요?")
+                    .setPositiveButton("전체 동시 재정렬", (d, w) -> startAiClassifyMode(AI_MODE_ALL, null))
+                    .setNegativeButton("취소", null)
                     .show();
             return;
         }
@@ -1438,31 +1438,31 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView progressTv = new TextView(this);
-        progressTv.setText("准备中…共 " + candidates.size() + " 个应用，" + totalBatches + " 批"
-                + (totalBatches > 1 ? "（首批定名后并发）" : ""));
+        progressTv.setText("준비 중… 대상 앱 " + candidates.size() + "개, " + totalBatches + "배치"
+                + (totalBatches > 1 ? " (첫 배치 분류 후 동시 처리)" : ""));
         progressTv.setTextColor(theme.colorText);
         progressTv.setTextSize(14);
         progressTv.setPadding(0, dp(10), 0, dp(4));
         box.addView(progressTv);
 
         TextView detailTv = new TextView(this);
-        detailTv.setText("模型：" + model + " · 已耗时 0s");
+        detailTv.setText("모델: " + model + " · 경과 0s");
         detailTv.setTextColor(theme.colorSub);
         detailTv.setTextSize(12);
         box.addView(detailTv);
 
         AlertDialog progress = new AlertDialog.Builder(this, theme.dialogThemeRes())
-                .setTitle("AI 精细分类中")
+                .setTitle("AI 정밀 분류 중")
                 .setView(box)
                 .setCancelable(false)
-                .setNegativeButton("取消", (d, w) -> aiClient.cancelAsync())
+                .setNegativeButton("취소", (d, w) -> aiClient.cancelAsync())
                 .create();
         progress.show();
 
         final long startMs = System.currentTimeMillis();
         final AtomicInteger doneBatches = new AtomicInteger(0);
         final AtomicInteger receivedChars = new AtomicInteger(0);
-        final AtomicReference<String> lastStatus = new AtomicReference<>("正在连接接口…");
+        final AtomicReference<String> lastStatus = new AtomicReference<>("인터페이스 연결 중…");
         final Handler timerHandler = new Handler(Looper.getMainLooper());
         final boolean[] finished = {false};
 
@@ -1473,9 +1473,9 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 long secs = (System.currentTimeMillis() - startMs) / 1000L;
                 int db = doneBatches.get();
                 int rc = receivedChars.get();
-                progressTv.setText("已完成 " + db + " / " + totalBatches + " 批 · " + lastStatus.get());
-                String extra = rc > 0 ? (" · 已接收 " + rc + " 字符") : "";
-                detailTv.setText("模型：" + model + extra + " · 已耗时 " + secs + "s");
+                progressTv.setText("완료 " + db + " / " + totalBatches + " 배치 · " + lastStatus.get());
+                String extra = rc > 0 ? (" · 수신 " + rc + "자") : "";
+                detailTv.setText("모델: " + model + extra + " · 경과 " + secs + "s");
                 int pct = Math.min(totalBatches * 100, db * 100 + (rc > 0 ? Math.min(85, rc / 12) : 12));
                 bar.setProgress(Math.max(bar.getProgress(), pct));
                 timerHandler.postDelayed(this, 800);
@@ -1534,20 +1534,20 @@ public class MainActivity extends Activity implements DialogsController.Host {
                     if (!orderedResult.isEmpty()) {
                         dialogs.showAiDiffPreview(orderedResult, appByPkg);
                     } else {
-                        toast("已取消（耗时 " + elapsed + "s）");
+                        toast("취소되었습니다(경과 " + elapsed + "s)");
                     }
                 } else if (finalErr != null) {
                     AlertDialog.Builder ab = new AlertDialog.Builder(MainActivity.this, theme.dialogThemeRes())
-                            .setTitle("AI 分类未全部完成（" + elapsed + "s）")
+                            .setTitle("AI 분류가 모두 완료되지 않았습니다(" + elapsed + "s)")
                             .setMessage(finalErr + (orderedResult.isEmpty() ? ""
-                                    : "\n\n已有 " + orderedResult.size() + " 条建议结果，可先预览应用。"))
-                            .setNegativeButton("知道了", null);
+                                    : "\n\n제안 결과 " + orderedResult.size() + "건이 이미 있습니다. 먼저 미리 볼 수 있습니다."))
+                            .setNegativeButton("확인", null);
                     if (!orderedResult.isEmpty()) {
-                        ab.setPositiveButton("预览已获取结果", (d, w) -> dialogs.showAiDiffPreview(orderedResult, appByPkg));
+                        ab.setPositiveButton("받은 결과 미리보기", (d, w) -> dialogs.showAiDiffPreview(orderedResult, appByPkg));
                     }
                     ab.show();
                 } else {
-                    toast("AI 分析完成，耗时 " + elapsed + "s");
+                    toast("AI 분석 완료, 경과 " + elapsed + "s");
                     dialogs.showAiDiffPreview(orderedResult, appByPkg);
                 }
             });
@@ -1575,14 +1575,14 @@ public class MainActivity extends Activity implements DialogsController.Host {
                     base, model, key, new ArrayList<>(runningCats), instruction, jsonMode, sub, ruleHints,
                     new AiClient.ProgressListener() {
                         @Override public void onStatus(String status) {
-                            lastStatus.set("第" + (idx + 1) + "批：" + status);
+                            lastStatus.set((idx + 1) + "번째 배치: " + status);
                         }
                         @Override public void onCharsReceived(int totalChars) {
                             int delta = totalChars - lastReported[0];
                             if (delta > 0) {
                                 lastReported[0] = totalChars;
                                 receivedChars.addAndGet(delta);
-                                lastStatus.set("正在流式接收分类结果…");
+                                lastStatus.set("분류 결과를 스트리밍으로 수신 중…");
                             }
                         }
                     });
@@ -1604,7 +1604,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 }
             }
             doneBatches.incrementAndGet();
-            lastStatus.set("已返回 " + allProposed.size() + " 个结果");
+            lastStatus.set("결과 " + allProposed.size() + "건 수신");
         } catch (Exception e) {
             if (!aiClient.isCancelled()) {
                 errRef.compareAndSet(null, e.getMessage());
@@ -1618,7 +1618,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         multiSelectMode = true;
         selectedPkgs.clear();
         if (initial != null) selectedPkgs.add(initial.pkg);
-        multiCountView.setText("已选 " + selectedPkgs.size() + " 个");
+        multiCountView.setText("선택 " + selectedPkgs.size() + "개");
         multiBar.setVisibility(View.VISIBLE);
         adapter.notifyDataSetChanged();
     }
@@ -1680,8 +1680,8 @@ public class MainActivity extends Activity implements DialogsController.Host {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE, "智能分类抽屉配置-v2.json");
-        try { startActivityForResult(intent, REQ_EXPORT_JSON); } catch (Throwable e) { toast("无法打开文件选择器"); }
+        intent.putExtra(Intent.EXTRA_TITLE, "SmartAppDrawer-KO-settings-v2.json");
+        try { startActivityForResult(intent, REQ_EXPORT_JSON); } catch (Throwable e) { toast("파일 선택기를 열 수 없습니다"); }
     }
 
     @Override
@@ -1689,7 +1689,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
-        try { startActivityForResult(intent, REQ_IMPORT_JSON); } catch (Throwable e) { toast("无法打开文件选择器"); }
+        try { startActivityForResult(intent, REQ_IMPORT_JSON); } catch (Throwable e) { toast("파일 선택기를 열 수 없습니다"); }
     }
 
     @Override
@@ -1719,7 +1719,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             if (!a.hidden && !RuleEngine.CAT_OTHER.equals(a.primaryCategory)) matched++;
         }
         onDataChanged(true);
-        toast("已用本地规则重分：" + matched + "/" + allApps.size() + " 个应用已归类");
+        toast("로컬 규칙으로 재분류: " + matched + "/" + allApps.size() + "개 앱 분류됨");
     }
 
     @Override
@@ -1732,7 +1732,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             startActivityForResult(intent, REQ_PICK_CAT_ICON);
         } catch (Throwable e) {
             pendingIconCatName = null;
-            toast("无法打开系统相册");
+            toast("시스템 갤러리를 열 수 없습니다");
         }
     }
 
@@ -1744,7 +1744,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         try {
             startActivityForResult(intent, REQ_PICK_WALLPAPER);
         } catch (Throwable e) {
-            toast("无法打开系统相册");
+            toast("시스템 갤러리를 열 수 없습니다");
         }
     }
 
@@ -1756,7 +1756,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         customWallpaperBlurPx = -1;
         new Thread(() -> WallpaperBlurHelper.clear(this), "clear-wallpaper").start();
         onAppearanceChanged();
-        toast("已清除本地模糊壁纸");
+        toast("로컬 흐린 배경 이미지를 지웠습니다");
     }
 
     private void reloadCustomWallpaperAsync(final int blurPx) {
@@ -1931,7 +1931,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             if (h.label.getVisibility() != labelVis) {
                 h.label.setVisibility(labelVis);
             }
-            h.icon.setContentDescription(item.label + "，" + item.formattedTags());
+            h.icon.setContentDescription(item.label + ", " + item.formattedTags());
 
             int badgeMode = selected ? 3 : (item.pinned ? 2 : (item.tags.size() > 1 ? 1 : 0));
             if (badgeMode == 0) {

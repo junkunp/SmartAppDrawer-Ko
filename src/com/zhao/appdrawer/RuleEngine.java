@@ -21,11 +21,11 @@ import java.util.regex.Pattern;
  * Pure Java (org.json only) so it can be unit-tested directly on JVM.
  */
 public class RuleEngine {
-    public static final String TAB_ALL = "全部";
-    public static final String TAB_COMMON = "常用";
-    public static final String TAB_RECENT = "最近";
-    public static final String TAB_HIDDEN = "已隐藏";
-    public static final String CAT_OTHER = "其他";
+    public static final String TAB_ALL = "전체";
+    public static final String TAB_COMMON = "자주 쓰는 앱";
+    public static final String TAB_RECENT = "최근";
+    public static final String TAB_HIDDEN = "숨긴 앱";
+    public static final String CAT_OTHER = "기타";
 
     public static final class ExceptionRule {
         public final String matchLower;
@@ -136,9 +136,9 @@ public class RuleEngine {
         } catch (Exception ignored) {
             if (defaultCategories.isEmpty()) {
                 Collections.addAll(defaultCategories,
-                        "社交聊天", "购物支付", "金融银行", "出行地图", "视频音乐",
-                        "摄影修图", "办公学习", "AI助手", "游戏", "生活服务",
-                        "工具", "系统", "Google系列", "其他");
+                        "소셜·메신저", "쇼핑·결제", "금융·은행", "지도·교통", "영상·음악",
+                        "사진·편집", "업무·학습", "AI·생산성", "게임", "생활서비스",
+                        "도구", "시스템", "Google 앱", "기타");
             }
         }
     }
@@ -266,7 +266,8 @@ public class RuleEngine {
     public static String normalizeCategory(String raw) {
         if (raw == null) return null;
         String trimmed = raw.trim();
-        if ("工具系统".equals(trimmed)) return "工具";
+        if ("工具系统".equals(trimmed)) return "도구";
+        if ("기타".equals(trimmed)) return CAT_OTHER;
         if ("null".equalsIgnoreCase(trimmed)) return null;
         return trimmed;
     }
