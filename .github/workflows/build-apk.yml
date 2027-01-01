@@ -1,0 +1,117 @@
+name: Build APK (Korean fork)
+
+on:
+  push:
+    branches: [ main, probe ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Validate, Test & Build Signed APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build-tools 35.0.0 and platform android-35
+        run: |
+          sdkmanager --install "build-tools;35.0.0" "platforms;android-35"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" >> "$GITHUB_ENV"
+          ls "$ANDROID_HOME/build-tools/35.0.0" | head -5
+          ls "$ANDROID_HOME/platforms/android-35/android.jar"
+
+      - name: Validate assets/default_rules.json
+        run: python3 scripts/validate_rules.py assets/default_rules.json
+
+      - name: Run CoreLogicTest (JVM)
+        run: |
+          mkdir -p /tmp/test_lib /tmp/test_classes
+          curl -fsSL https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar \
+            -o /tmp/test_lib/org-json.jar
+          javac -encoding UTF-8 -cp /tmp/test_lib/org-json.jar -d /tmp/test_classes \
+            src/com/zhao/appdrawer/PinyinHelper.java \
+            src/com/zhao/appdrawer/RuleEngine.java \
+            src/com/zhao/appdrawer/AppItem.java \
+            src/com/zhao/appdrawer/AiClient.java \
+            tests/CoreLogicTest.java
+          java -Dfile.encoding=UTF-8 -cp /tmp/test_classes:/tmp/test_lib/org-json.jar \
+            com.zhao.appdrawer.CoreLogicTest
+
+      - name: Prepare signing keystore (never committed)
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          mkdir -p keystore
+          KS_FILE="keystore/appdrawer-release.jks"
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            echo "Using keystore from repository secrets."
+            printf '%s' "${KEYSTORE_BASE64}" | base64 -d > "${KS_FILE}"
+            echo "APP_KS_PASS=${KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "APP_KS_ALIAS=${KEY_ALIAS:-appdrawer}" >> "$GITHUB_ENV"
+          else
+            echo "No keystore secret configured: generating an ephemeral CI signing key."
+            PASS="ci-$(date +%s)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            keytool -genkeypair \
+              -keystore "${KS_FILE}" \
+              -storepass "${PASS}" -keypass "${PASS}" \
+              -alias appdrawer -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=SmartAppDrawer-KO CI, OU=App, O=SmartAppDrawer-KO, C=KR"
+            echo "APP_KS_PASS=${PASS}" >> "$GITHUB_ENV"
+            echo "APP_KS_ALIAS=appdrawer" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build signed APK with build.sh
+        run: |
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash build.sh
+          ls -la dist/
+          echo "APK_FILE=$(ls dist/*.apk | head -1)" >> "$GITHUB_ENV"
+
+      - name: Upload APK as Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartAppDrawer-KO-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish rolling GitHub Release (v<versionName>)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/probe'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(grep -oP 'android:versionName="\K[^"]+' AndroidManifest.xml)
+          TAG="v${VER}"
+          APK="${APK_FILE}"
+          NAME="$(basename "${APK}")"
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${APK}#${NAME}" --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${TAG}" "${APK}#${NAME}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "스마트 앱 서랍 ${TAG} (한국어판)" \
+              --notes "feiflyfly/SmartAppDrawer v2.6.8 기반 한국어 포크 빌드입니다.
+
+          - 한국어 UI + 한국 앱 자동 분류 규칙(28개 분류, 430여 개 예외, 1,400여 개 키워드/정규식)
+          - 한글 초성 검색 지원
+          - 설치: APK 다운로드 후 '출처를 알 수 없는 앱 설치' 허용
+          - 이 빌드는 GitHub Actions에서 임시 서명 키로 서명되었습니다. 재빌드 시 덮어쓰기 설치가 필요하면 먼저 기존 앱을 삭제하세요.
+
+          원본: https://github.com/feiflyfly/SmartAppDrawer (MIT License, Copyright (c) 2026 feiflyfly)"
+          fi
+          gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json url -q .url >> "$GITHUB_STEP_SUMMARY"
