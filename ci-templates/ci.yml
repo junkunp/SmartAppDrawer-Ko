@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-rules-and-tests:
+    name: Validate Offline Rules & Core Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate assets/default_rules.json
+        run: python3 scripts/validate_rules.py assets/default_rules.json
+
+      - name: Setup JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Download org.json for JVM unit test only
+        run: |
+          mkdir -p /tmp/test_lib
+          curl -fsSL https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar \
+            -o /tmp/test_lib/org-json.jar
+
+      - name: Compile and run CoreLogicTest
+        run: |
+          mkdir -p /tmp/test_classes
+          javac -encoding UTF-8 -cp /tmp/test_lib/org-json.jar -d /tmp/test_classes \
+            src/com/zhao/appdrawer/PinyinHelper.java \
+            src/com/zhao/appdrawer/RuleEngine.java \
+            src/com/zhao/appdrawer/AppItem.java \
+            src/com/zhao/appdrawer/AiClient.java \
+            tests/CoreLogicTest.java
+          java -Dfile.encoding=UTF-8 -cp /tmp/test_classes:/tmp/test_lib/org-json.jar \
+            com.zhao.appdrawer.CoreLogicTest
