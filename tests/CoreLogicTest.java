@@ -492,6 +492,27 @@ public class CoreLogicTest {
                 String.valueOf(engine.getCategoryCount()));
         check("isValidRulesJson accepts localized rules", RuleEngine.isValidRulesJson(rulesJson), "invalid");
 
+        System.out.println("=== Batch Category Move (Multi-select) ===");
+        Map<String, List<String>> batch = RuleEngine.buildBatchCategoryAssignments(
+                Arrays.asList("com.kb.bank", "com.shinhan.sol", "com.kb.bank", "  ", null), "금융");
+        check("batch assignment maps each unique valid package to the single target tag",
+                batch.size() == 2
+                        && Collections.singletonList("금융").equals(batch.get("com.kb.bank"))
+                        && Collections.singletonList("금융").equals(batch.get("com.shinhan.sol")),
+                String.valueOf(batch));
+        check("batch assignment rejects reserved/retired/invalid categories",
+                RuleEngine.buildBatchCategoryAssignments(Collections.singletonList("a.b"), "기타").isEmpty()
+                        && RuleEngine.buildBatchCategoryAssignments(Collections.singletonList("a.b"), "전체").isEmpty()
+                        && RuleEngine.buildBatchCategoryAssignments(Collections.singletonList("a.b"), "1234567890123").isEmpty()
+                        && RuleEngine.buildBatchCategoryAssignments(Collections.singletonList("a.b"), null).isEmpty(),
+                "invalid category accepted");
+        check("batch move toast picks 으로 after final consonant",
+                "5개 앱을 '금융'으로 이동했어요".equals(RuleEngine.formatBatchCategoryMoveToast(5, "금융")),
+                RuleEngine.formatBatchCategoryMoveToast(5, "금융"));
+        check("batch move toast picks 로 after vowel",
+                "2개 앱을 '도구'로 이동했어요".equals(RuleEngine.formatBatchCategoryMoveToast(2, "도구")),
+                RuleEngine.formatBatchCategoryMoveToast(2, "도구"));
+
         System.out.println("\nTOTAL: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

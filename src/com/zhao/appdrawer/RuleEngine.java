@@ -332,6 +332,30 @@ public class RuleEngine {
         return trimmed;
     }
 
+    /**
+     * Batch category move: maps every valid package to the target category as a single
+     * manual tag list (the same shape {@code PrefsStore.setManualTags} stores for a
+     * single-app manual edit). Duplicate/blank packages and invalid categories are dropped.
+     */
+    public static Map<String, List<String>> buildBatchCategoryAssignments(List<String> pkgs, String category) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        String norm = normalizeCategory(category);
+        if (norm == null || !isValidCategory(norm) || pkgs == null) return out;
+        for (String pkg : pkgs) {
+            if (pkg == null || pkg.trim().isEmpty()) continue;
+            out.put(pkg, Collections.singletonList(norm));
+        }
+        return out;
+    }
+
+    /** Korean-friendly confirmation toast for a batch category move (으로/로 chosen by final consonant). */
+    public static String formatBatchCategoryMoveToast(int count, String category) {
+        if (category == null || category.isEmpty()) return count + "개 앱의 분류를 바꿨어요";
+        char last = category.charAt(category.length() - 1);
+        boolean hasBatchim = last >= 0xAC00 && last <= 0xD7A3 && ((last - 0xAC00) % 28 != 0);
+        return count + "개 앱을 '" + category + "'" + (hasBatchim ? "으로" : "로") + " 이동했어요";
+    }
+
     public static boolean isValidCategory(String cat) {
         if (cat == null) return false;
         String t = cat.trim();

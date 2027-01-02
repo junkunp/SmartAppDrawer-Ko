@@ -348,7 +348,7 @@ final class SettingsSheetHelper {
             dialog.dismiss();
             dialogs.showCategoryManager();
         }, true);
-        addActionRow(activity, th, g1, "여러 앱 선택 일괄 관리", "여러 앱의 분류를 한 번에 바꾸기", () -> {
+        addActionRow(activity, th, g1, "여러 앱 선택(일괄 분류)", "체크해서 여러 앱의 분류를 한 번에 바꾸기", () -> {
             dialog.dismiss();
             host.enterMultiSelect(null);
         }, true);
@@ -698,7 +698,7 @@ final class SettingsSheetHelper {
         try {
             return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "2.6.8-ko.2";
+            return "2.6.8-ko.3";
         }
     }
 

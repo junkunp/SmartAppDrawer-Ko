@@ -124,6 +124,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private ImageButton moreBtn;
     private ImageButton gearBtn;
     private TextView statusView;
+    private TextView selectChip;
     private TextView sortChip;
     private LinearLayout searchWrap;
     private ImageView searchIcon;
@@ -131,6 +132,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
     private ImageButton clearBtn;
     private LinearLayout multiBar;
     private TextView multiCountView;
+    private TextView multiAllBtn;
+    private TextView multiCancelBtn;
+    private TextView multiMoveBtn;
+    private TextView multiMoreBtn;
     private FrameLayout gridFrame;
     private GridView grid;
     private ScrollView railScroll;
@@ -576,6 +581,22 @@ public class MainActivity extends Activity implements DialogsController.Host {
             updateSortChip();
             refreshList();
         });
+        selectChip = new TextView(this);
+        selectChip.setText("선택");
+        selectChip.setTextSize(11.5f);
+        selectChip.setLetterSpacing(0.01f);
+        selectChip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        selectChip.setPadding(dp(11), dp(5), dp(11), dp(5));
+        selectChip.setContentDescription("여러 앱 선택해서 분류 한 번에 바꾸기");
+        selectChip.setOnClickListener(v -> {
+            if (multiSelectMode) exitMultiSelect();
+            else enterMultiSelect(null);
+        });
+        LinearLayout.LayoutParams selLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        selLp.rightMargin = dp(6);
+        statusRow.addView(selectChip, selLp);
+
         statusRow.addView(sortChip);
         root.addView(statusRow);
 
@@ -635,43 +656,69 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
         // Multi-select bar (shown when batch editing)
         multiBar = new LinearLayout(this);
-        multiBar.setOrientation(LinearLayout.HORIZONTAL);
-        multiBar.setGravity(Gravity.CENTER_VERTICAL);
-        multiBar.setPadding(dp(8), dp(6), dp(8), dp(6));
+        multiBar.setOrientation(LinearLayout.VERTICAL);
+        multiBar.setPadding(dp(12), dp(10), dp(12), dp(10));
         multiBar.setVisibility(View.GONE);
 
-        multiCountView = new TextView(this);
-        multiCountView.setTextSize(13);
-        multiBar.addView(multiCountView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout multiRow1 = new LinearLayout(this);
+        multiRow1.setOrientation(LinearLayout.HORIZONTAL);
+        multiRow1.setGravity(Gravity.CENTER_VERTICAL);
 
-        multiBar.addView(miniActionBtn("분류 지정", v -> {
+        multiCountView = new TextView(this);
+        multiCountView.setTextSize(14);
+        multiCountView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        multiRow1.addView(multiCountView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        multiAllBtn = multiActionPill("전체 선택", false, v -> {
+            boolean allShownSelected = !shown.isEmpty();
+            for (AppItem a : shown) {
+                if (!selectedPkgs.contains(a.pkg)) { allShownSelected = false; break; }
+            }
+            if (allShownSelected) {
+                selectedPkgs.clear();
+            } else {
+                for (AppItem a : shown) selectedPkgs.add(a.pkg);
+            }
+            updateMultiBarState();
+            adapter.notifyDataSetChanged();
+        });
+        LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        allLp.rightMargin = dp(6);
+        multiRow1.addView(multiAllBtn, allLp);
+
+        multiCancelBtn = multiActionPill("취소", false, v -> exitMultiSelect());
+        multiRow1.addView(multiCancelBtn);
+        multiBar.addView(multiRow1);
+
+        LinearLayout multiRow2 = new LinearLayout(this);
+        multiRow2.setOrientation(LinearLayout.HORIZONTAL);
+        multiRow2.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams row2Lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        row2Lp.topMargin = dp(8);
+
+        multiMoveBtn = multiActionPill("분류 이동", true, v -> {
             List<AppItem> list = selectedItems();
             if (list.isEmpty()) { toast("먼저 앱을 선택하세요"); return; }
-            dialogs.showTagEditor(list, this::exitMultiSelect);
-        }));
-        multiBar.addView(miniActionBtn("자동으로 초기화", v -> {
-            List<AppItem> list = selectedItems();
-            for (AppItem a : list) prefs.clearManualLock(a.pkg);
-            repo.reResolveAllCategories(allApps);
-            exitMultiSelect();
-            onDataChanged(true);
-            toast("앱 " + list.size() + "개를 초기화했습니다");
-        }));
-        multiBar.addView(miniActionBtn("숨기기/표시", v -> {
-            List<AppItem> list = selectedItems();
-            boolean hide = !RuleEngine.TAB_HIDDEN.equals(currentTab);
-            for (AppItem a : list) prefs.setHidden(a.pkg, hide);
-            repo.reResolveAllCategories(allApps);
-            exitMultiSelect();
-            onDataChanged(true);
-            toast((hide ? "숨김 " : "표시 복원 ") + list.size() + "개 앱");
-        }));
-        multiBar.addView(miniActionBtn("끝내기", v -> exitMultiSelect()));
+            dialogs.showBatchCategoryPicker(list, this::exitMultiSelect);
+        });
+        multiMoveBtn.setTextSize(13.5f);
+        multiRow2.addView(multiMoveBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        multiMoreBtn = multiActionPill("⋯", false, v -> showMultiMoreMenu());
+        multiMoreBtn.setTextSize(15f);
+        multiMoreBtn.setContentDescription("선택한 앱에 다른 작업");
+        LinearLayout.LayoutParams multiMoreLp = new LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT);
+        multiMoreLp.leftMargin = dp(6);
+        multiRow2.addView(multiMoreBtn, multiMoreLp);
+        multiBar.addView(multiRow2, row2Lp);
 
         LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mbLp.topMargin = dp(6);
         root.addView(multiBar, mbLp);
+        styleMultiBar();
 
         // Main Body: Grid (left) + Ergonomic vertical category rail (right)
         LinearLayout body = new LinearLayout(this);
@@ -730,7 +777,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             AppItem item = shown.get(position);
             if (multiSelectMode) {
                 if (!selectedPkgs.add(item.pkg)) selectedPkgs.remove(item.pkg);
-                multiCountView.setText("선택 " + selectedPkgs.size() + "개");
+                updateMultiBarState();
                 adapter.notifyDataSetChanged();
             } else {
                 launchApp(item);
@@ -741,7 +788,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             AppItem item = shown.get(position);
             if (multiSelectMode) {
                 if (!selectedPkgs.add(item.pkg)) selectedPkgs.remove(item.pkg);
-                multiCountView.setText("선택 " + selectedPkgs.size() + "개");
+                updateMultiBarState();
                 adapter.notifyDataSetChanged();
             } else {
                 showAppMenu(item);
@@ -765,15 +812,81 @@ public class MainActivity extends Activity implements DialogsController.Host {
         setContentView(root);
     }
 
-    private TextView miniActionBtn(String text, View.OnClickListener listener) {
+    private TextView multiActionPill(String text, boolean primary, View.OnClickListener listener) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextSize(12);
-        tv.setTextColor(theme.colorAccent);
-        tv.setPadding(dp(8), dp(4), dp(8), dp(4));
-        tv.setBackground(theme.borderlessRipple(12, this));
+        tv.setTextSize(12.5f);
+        tv.setGravity(Gravity.CENTER);
+        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tv.setPadding(dp(12), dp(7), dp(12), dp(7));
+        tv.setClickable(true);
+        tv.setFocusable(true);
         tv.setOnClickListener(listener);
         return tv;
+    }
+
+    private void styleMultiBar() {
+        if (multiBar == null) return;
+        boolean glass = prefs.isGlassOn();
+        int frost = prefs.getFrost();
+        multiBar.setBackground(theme.cardDrawable(this, glass, frost, 16f, false));
+        multiCountView.setTextColor(theme.colorText);
+        for (TextView b : new TextView[]{multiAllBtn, multiCancelBtn, multiMoreBtn}) {
+            if (b == null) continue;
+            b.setBackground(theme.cardDrawable(this, glass, frost, 999f, true));
+            b.setTextColor(theme.colorText);
+        }
+        if (multiMoveBtn != null) {
+            multiMoveBtn.setBackground(theme.accentGradientPillDrawable(this, 999f, glass));
+            multiMoveBtn.setTextColor(Color.WHITE);
+        }
+        if (selectChip != null) {
+            selectChip.setTextColor(theme.colorText);
+            selectChip.setBackground(theme.cardDrawable(this, glass, frost, 999f, true));
+        }
+    }
+
+    private void updateMultiBarState() {
+        if (multiCountView == null) return;
+        multiCountView.setText(selectedPkgs.size() + "개 선택");
+        boolean allShownSelected = !shown.isEmpty();
+        for (AppItem a : shown) {
+            if (!selectedPkgs.contains(a.pkg)) { allShownSelected = false; break; }
+        }
+        if (multiAllBtn != null) multiAllBtn.setText(allShownSelected ? "전체 해제" : "전체 선택");
+    }
+
+    private void showMultiMoreMenu() {
+        final List<AppItem> list = selectedItems();
+        if (list.isEmpty()) { toast("먼저 앱을 선택하세요"); return; }
+        final boolean inHiddenTab = RuleEngine.TAB_HIDDEN.equals(currentTab);
+        String[] items = {
+                "복수 분류 직접 편집(체크박스)",
+                "자동 분류로 되돌리기",
+                inHiddenTab ? "숨김 해제(표시 복원)" : "선택한 앱 숨기기"
+        };
+        new AlertDialog.Builder(this, theme.dialogThemeRes())
+                .setTitle("선택한 " + list.size() + "개 앱")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        dialogs.showTagEditor(list, this::exitMultiSelect);
+                    } else if (which == 1) {
+                        for (AppItem a : list) prefs.clearManualLock(a.pkg);
+                        repo.reResolveAllCategories(allApps);
+                        exitMultiSelect();
+                        onDataChanged(true);
+                        toast("앱 " + list.size() + "개를 자동 분류로 되돌렸어요");
+                    } else {
+                        boolean hide = !inHiddenTab;
+                        for (AppItem a : list) prefs.setHidden(a.pkg, hide);
+                        repo.reResolveAllCategories(allApps);
+                        exitMultiSelect();
+                        onDataChanged(true);
+                        toast((hide ? "숨김 " : "표시 복원 ") + list.size() + "개 앱");
+                    }
+                })
+                .setNegativeButton("닫기", null)
+                .show();
     }
 
     private void syncWindowStyle(boolean force) {
@@ -829,8 +942,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         searchBox.setHintTextColor(theme.colorSub);
         clearBtn.setColorFilter(theme.colorSub);
         clearBtn.setBackground(theme.borderlessRipple(17, this));
-        multiBar.setBackground(theme.cardDrawable(this, glass, frost, 16f, false));
-        multiCountView.setTextColor(theme.colorText);
+        styleMultiBar();
 
         gridFrame.setBackground(null);
         grid.setBackground(null);
@@ -1150,6 +1262,8 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
         if (!initialLoadDone) {
             statusView.setText("앱 스캔 중…");
+        } else if (multiSelectMode) {
+            statusView.setText("여러 앱 선택 중 · 앱을 눌러 체크 (" + shown.size() + "개 표시)");
         } else if (RuleEngine.TAB_COMMON.equals(currentTab) && shown.isEmpty() && !isSearching) {
             statusView.setText("자주 쓰는 앱이 비어 있습니다. 앱을 몇 번 열거나 사용 정보 접근을 허용해 주세요");
         } else if (isSearching) {
@@ -1158,6 +1272,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
         } else {
             statusView.setText(currentTab + " · " + shown.size() + "개 · 길게 눌러 관리");
         }
+        if (multiSelectMode) updateMultiBarState();
         adapter.notifyDataSetChanged();
     }
 
@@ -1243,7 +1358,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             toast(app.hidden ? "「숨긴 앱」으로 이동" : "표시를 복원했습니다");
         });
 
-        labels.add("여러 개 선택 일괄 관리");
+        labels.add("여러 앱 선택(분류 한꺼번에 바꾸기)");
         actions.add(() -> enterMultiSelect(app));
 
         labels.add("앱 정보");
@@ -1625,16 +1740,27 @@ public class MainActivity extends Activity implements DialogsController.Host {
         multiSelectMode = true;
         selectedPkgs.clear();
         if (initial != null) selectedPkgs.add(initial.pkg);
-        multiCountView.setText("선택 " + selectedPkgs.size() + "개");
+        if (selectChip != null) selectChip.setVisibility(View.GONE);
         multiBar.setVisibility(View.VISIBLE);
-        adapter.notifyDataSetChanged();
+        refreshList();
     }
 
     private void exitMultiSelect() {
+        if (!multiSelectMode) return;
         multiSelectMode = false;
         selectedPkgs.clear();
         multiBar.setVisibility(View.GONE);
-        adapter.notifyDataSetChanged();
+        if (selectChip != null) selectChip.setVisibility(View.VISIBLE);
+        refreshList();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (multiSelectMode) {
+            exitMultiSelect();
+            return;
+        }
+        super.onBackPressed();
     }
 
     private List<AppItem> selectedItems() {
@@ -1947,6 +2073,11 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 if (h.badge.getVisibility() != View.VISIBLE) h.badge.setVisibility(View.VISIBLE);
                 if (h.boundBadgeMode != badgeMode || h.boundThemeGen != themeGen) {
                     h.badge.setText(badgeMode == 3 ? "✓" : (badgeMode == 2 ? "★" : "••"));
+                    h.badge.setTextSize(badgeMode == 3 ? 11f : 8f);
+                    h.badge.setPadding(badgeMode == 3 ? dp(4.5f) : dp(3.5f),
+                            badgeMode == 3 ? dp(2.5f) : dp(1.5f),
+                            badgeMode == 3 ? dp(4.5f) : dp(3.5f),
+                            badgeMode == 3 ? dp(2.5f) : dp(1.5f));
                     h.badge.setBackground(createBadgeBg(badgeMode));
                     h.badge.setTextColor(badgeMode == 3 ? Color.WHITE
                             : (badgeMode == 2 ? theme.colorStar : theme.colorAccent));

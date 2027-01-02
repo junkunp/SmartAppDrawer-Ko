@@ -56,20 +56,21 @@ export APP_KS_ALIAS="appdrawer"   # 선택, 기본값 appdrawer
 ./build.sh
 ```
 
-- 산출물: `dist/SmartAppDrawer-KO-v2.6.8-ko.2.apk`
+- 산출물: `dist/SmartAppDrawer-KO-v2.6.8-ko.3.apk`
 - `keystore/appdrawer-release.jks`가 없으면 로컬 서명 키를 자동 생성합니다. **`.jks`와 비밀번호는 절대 커밋하지 마세요.**
 - GitHub Actions(`.github/workflows/build-apk.yml`)가 `main` 브랜치에 푸시할 때마다 APK를 빌드해 Artifact와 Releases에 올립니다.
 - 규칙 검증: `python3 scripts/validate_rules.py assets/default_rules.json` (0 errors)
-- 핵심 로직 테스트: `tests/CoreLogicTest.java` (org.json 필요, 129개 검증)
+- 핵심 로직 테스트: `tests/CoreLogicTest.java` (org.json 필요, 133개 검증)
 
 ## 원본과의 차이 (한국어 포크 변경 내역)
 
 - 앱 이름: `스마트 앱 서랍`, UI 문자열 전면 한국어화(버튼·설정·온보딩·토스트·오류 메시지·AI 프롬프트)
 - 분류 27개 및 규칙 사전(`assets/default_rules.json`) 한국어화 + 한국 앱 예외/키워드 추가(중국어 규칙 제거, `기타` 분류 없음)
 - 한글 초성 검색 지원(`PinyinHelper`에 초성 추출 추가, 기존 중국어 병음 검색 유지)
+- 여러 앱 선택(일괄 분류): 길게 누르기 메뉴의 「여러 앱 선택」 또는 상단 「선택」 버튼으로 들어가 여러 앱을 체크한 뒤 「분류 이동」으로 한 번에 분류를 바꿉니다(전체 선택/해제, Back으로 취소).
 - 규칙 동기화·업데이트 확인 주소를 이 포크 저장소(`junkunp/SmartAppDrawer-KO`)로 변경
 - 앱 정렬에 한국어 로케일 적용, 기본 분류명 판별(`CategoryIcons`) 한국어 대응
-- `versionName`은 `2.6.8-ko.2` (원본 v2.6.8 기반)
+- `versionName`은 `2.6.8-ko.3` (원본 v2.6.8 기반)
 
 ## License
 

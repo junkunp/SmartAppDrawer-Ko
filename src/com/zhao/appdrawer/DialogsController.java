@@ -580,6 +580,71 @@ final class DialogsController {
                 .show();
     }
 
+    // ---- 3b. Single-tap Category Picker for batch move (multi-select) ----
+    void showBatchCategoryPicker(List<AppItem> targets, Runnable onDone) {
+        if (targets == null || targets.isEmpty()) return;
+        PrefsStore prefs = host.getPrefs();
+        List<String> allCats = prefs.getCategoryOrder(host.getRepo().getRuleEngine(), host.getAllApps());
+        allCats.remove(RuleEngine.TAB_ALL);
+        allCats.remove(RuleEngine.TAB_COMMON);
+        allCats.remove(RuleEngine.TAB_RECENT);
+        allCats.remove(RuleEngine.TAB_HIDDEN);
+        if (allCats.isEmpty()) allCats.add(RuleEngine.CAT_FALLBACK);
+
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String c : allCats) counts.put(c, 0);
+        for (AppItem a : host.getAllApps()) {
+            if (a.hidden) continue;
+            for (String t : a.tags) {
+                Integer cur = counts.get(t);
+                if (cur != null) counts.put(t, cur + 1);
+            }
+        }
+        String[] items = new String[allCats.size()];
+        for (int i = 0; i < allCats.size(); i++) {
+            String c = allCats.get(i);
+            items[i] = c + "  (" + counts.get(c) + "개)";
+        }
+        String title = targets.size() + "개 앱을 어디로 이동할까요?";
+        builder().setTitle(title)
+                .setItems(items, (d, which) -> applyBatchCategoryMove(targets, allCats.get(which), onDone))
+                .setNeutralButton("＋ 새 분류", (d, w) -> promptNewCategory(name -> {
+                    prefs.unDismissCategory(name);
+                    List<String> order = prefs.getCategoryOrder(host.getRepo().getRuleEngine(), host.getAllApps());
+                    if (!order.contains(name)) {
+                        order.add(name);
+                        prefs.saveCategoryOrder(order);
+                    }
+                    applyBatchCategoryMove(targets, name, onDone);
+                }))
+                .setNegativeButton("취소", null)
+                .show();
+    }
+
+    private void applyBatchCategoryMove(List<AppItem> targets, String category, Runnable onDone) {
+        PrefsStore prefs = host.getPrefs();
+        String norm = RuleEngine.normalizeCategory(category);
+        if (norm == null || !RuleEngine.isValidCategory(norm)) {
+            toast("옮길 수 없는 분류입니다");
+            return;
+        }
+        List<String> pkgs = new ArrayList<>();
+        for (AppItem a : targets) pkgs.add(a.pkg);
+        Map<String, List<String>> assignments = RuleEngine.buildBatchCategoryAssignments(pkgs, norm);
+        if (assignments.isEmpty()) {
+            toast("옮길 앱이 없습니다");
+            return;
+        }
+        prefs.unDismissCategory(norm);
+        for (Map.Entry<String, List<String>> e : assignments.entrySet()) {
+            prefs.setManualTags(e.getKey(), e.getValue());
+        }
+        host.getRepo().reResolveAllCategories(host.getAllApps());
+        host.onDataChanged(true);
+        toast(RuleEngine.formatBatchCategoryMoveToast(assignments.size(), norm));
+        if (onDone != null) onDone.run();
+    }
+
     // ---- 4. Category Manager ----
     void showCategoryManager() {
         PrefsStore prefs = host.getPrefs();
