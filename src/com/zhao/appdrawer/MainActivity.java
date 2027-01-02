@@ -204,10 +204,6 @@ public class MainActivity extends Activity implements DialogsController.Host {
         applyThemeAndStylesInPlace();
         registerPkgReceiver();
 
-        if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
-            toggleEdgeService(true);
-        }
-
         handleLaunchIntent(getIntent());
         loadAppsAsync();
     }
@@ -288,9 +284,6 @@ public class MainActivity extends Activity implements DialogsController.Host {
         if (leftToBackground) {
             leftToBackground = false;
             playSystemWallEntryReveal();
-        }
-        if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
-            toggleEdgeService(true);
         }
         if (initialLoadDone
                 && android.os.SystemClock.elapsedRealtime() - lastScanElapsedMs > 60_000L) {
@@ -1823,20 +1816,6 @@ public class MainActivity extends Activity implements DialogsController.Host {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
         try { startActivityForResult(intent, REQ_IMPORT_JSON); } catch (Throwable e) { toast("파일 선택기를 열 수 없습니다"); }
-    }
-
-    @Override
-    public void toggleEdgeService(boolean enable) {
-        Intent svc = new Intent(this, EdgeSidebarService.class);
-        if (enable && Settings.canDrawOverlays(this)) {
-            if (Build.VERSION.SDK_INT >= 26) {
-                startForegroundService(svc);
-            } else {
-                startService(svc);
-            }
-        } else {
-            stopService(svc);
-        }
     }
 
     @Override

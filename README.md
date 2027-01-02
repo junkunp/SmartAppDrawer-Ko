@@ -15,7 +15,7 @@
 2. 휴대폰에서 APK를 열고, "출처를 알 수 없는 앱 설치"를 허용해 설치합니다.
 3. Play 프로텍트가 "알 수 없는 앱" 경고를 띄울 수 있습니다. 이 앱은 Play 스토어에 등록되지 않은 오픈소스 빌드이므로, 경고창에서 **"무시하고 설치"** 를 선택하세요.
 
-> **업데이트 참고**: GitHub Actions가 매 빌드 시 임시 서명 키를 만들기 때문에, 새 버전을 설치할 때 기존 앱과 서명이 달라 **덮어쓰기가 되지 않을 수 있습니다**(먼저 삭제 후 설치). 저장소에 GitHub Secrets(`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`)를 등록하면 같은 키로 계속 서명할 수 있습니다.
+> **업데이트 참고**: `v2.6.8-ko.5`부터는 고정 서명 키로 서명하므로 이후 새 버전은 기존 앱을 지우지 않고 **덮어쓰기 설치**할 수 있습니다. `v2.6.8-ko.4` 이하(임시 서명 키)에서 올라올 때만 기존 앱을 **한 번 삭제 후 설치**하세요. 저장소 관리자가 GitHub Secrets(`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`)에 같은 서명 키를 등록하면 CI 빌드도 계속 같은 키로 서명합니다.
 > 원본 앱(SmartAppDrawer)이 이미 설치돼 있다면 서명 키가 달라 함께 설치되지 않으니, 원본은 삭제하고 설치하세요.
 
 ## 주요 기능
@@ -28,7 +28,7 @@
 | **검색** | 앱 이름 부분 문자열, 한글 초성(`ㅋㅋㅇㅌ`), 패키지명, 분류명으로 검색하고 Enter로 첫 결과를 바로 실행합니다. |
 | **선택형 AI 분류** | Gemini(기본 모델 `gemini-3.5-flash-lite`) · DeepSeek · Qwen DashScope · SiliconFlow · ModelScope · 로컬 Ollama · 사용자 지정 OpenAI 호환 주소를 지원합니다. API Key는 Android Keystore(AES-256-GCM)로 암호화 저장됩니다. |
 | **디자인** | 심리스 그리드 / 배경 비침 / 순수 배경 / 미니멀 프리셋, 로컬 배경 흐림, 서드파티 아이콘팩, 라이트·다크 모드. |
-| **편의 기능** | 화면 가장자리 핸들, 빠른 설정 타일, 홈 화면 분류 위젯, 분류 이름 변경·병합·정렬·아이콘 변경, 백업/복원(JSON). |
+| **편의 기능** | 빠른 설정 타일, 홈 화면 분류 위젯, 분류 이름 변경·병합·정렬·아이콘 변경, 백업/복원(JSON). |
 
 ## 권한과 개인정보
 
@@ -36,10 +36,8 @@
 | :--- | :--- |
 | `QUERY_ALL_PACKAGES` | 실행 가능한 앱 목록을 읽어 분류하기 위한 핵심 권한 |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | (선택) 사용자가 직접 실행한 규칙 동기화, 업데이트 확인, 사용자가 설정한 AI API 호출, VPN 상태 표시 |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | (선택) 화면 가장자리 핸들을 백그라운드에서 유지 |
 | `REQUEST_DELETE_PACKAGES` | (선택) 길게 누르기 메뉴의 앱 삭제 바로가기 |
 | `PACKAGE_USAGE_STATS` | (선택, 사용자가 설정에서 허용) 「자주 쓰는 앱 / 최근」 정렬 정확도 향상 |
-| `SYSTEM_ALERT_WINDOW` | (선택, 사용자가 설정에서 허용) 화면 가장자리 핸들 표시 |
 
 - **숨겨진 서버·트래픽·트래킹 코드는 없습니다.** 앱이 접속하는 곳은 ① 사용자가 직접 누를 때만 규칙 사전을 받아오는 jsDelivr / GitHub Raw(이 저장소), ② 사용자가 직접 누를 때만 확인하는 GitHub Releases API, ③ 사용자가 직접 설정한 AI API 주소뿐입니다.
 - READ_SMS, 연락처, 통화 기록, 접근성 서비스, 알 수 없는 앱 설치 권한은 **요청하지 않습니다**.
@@ -52,13 +50,13 @@ JDK 11 이상(CI는 17 사용)과 Android SDK(`build-tools;35.0.0`, `platforms;a
 ```bash
 export ANDROID_SDK_ROOT=/path/to/android-sdk
 export APP_KS_PASS="your-keystore-password"
-export APP_KS_ALIAS="appdrawer"   # 선택, 기본값 appdrawer
+export APP_KS_ALIAS="smartappdrawer"   # 선택, 기본값 smartappdrawer
 ./build.sh
 ```
 
-- 산출물: `dist/SmartAppDrawer-KO-v2.6.8-ko.4.apk`
+- 산출물: `dist/SmartAppDrawer-KO-v2.6.8-ko.5.apk`
 - `keystore/appdrawer-release.jks`가 없으면 로컬 서명 키를 자동 생성합니다. **`.jks`와 비밀번호는 절대 커밋하지 마세요.**
-- GitHub Actions(`.github/workflows/build-apk.yml`)가 `main` 브랜치에 푸시할 때마다 APK를 빌드해 Artifact와 Releases에 올립니다.
+- GitHub Actions(`.github/workflows/build-apk.yml`)가 `probe`/`main` 브랜치에 푸시할 때마다 APK를 빌드해 Artifact와 Releases에 올립니다.
 - 규칙 검증: `python3 scripts/validate_rules.py assets/default_rules.json` (0 errors)
 - 핵심 로직 테스트: `tests/CoreLogicTest.java` (org.json 필요, 134개 검증)
 
@@ -71,7 +69,9 @@ export APP_KS_ALIAS="appdrawer"   # 선택, 기본값 appdrawer
 - 규칙 동기화·업데이트 확인 주소를 이 포크 저장소(`junkunp/SmartAppDrawer-KO`)로 변경
 - 앱 정렬에 한국어 로케일 적용, 기본 분류명 판별(`CategoryIcons`) 한국어 대응
 - Gemini 기본 모델을 `gemini-3.5-flash-lite`로 갱신(`reasoning_effort=minimal` 자동 적용)
-- `versionName`은 `2.6.8-ko.4` (원본 v2.6.8 기반)
+- 화면 가장자리 핸들(엣지 핸들)과 관련 권한(`SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`)을 완전히 제거하고, 빠른 설정 타일·홈 화면 분류 위젯을 기본 입구로 사용
+- 고정 서명 키(`smartappdrawer-ko-release.jks`, alias `smartappdrawer`)로 서명해 이후 업데이트를 덮어쓰기 설치
+- `versionName`은 `2.6.8-ko.5` (원본 v2.6.8 기반)
 
 ## License
 

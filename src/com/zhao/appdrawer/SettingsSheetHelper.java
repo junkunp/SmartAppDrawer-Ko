@@ -3,18 +3,15 @@ package com.zhao.appdrawer;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.text.InputType;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -28,7 +25,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -133,15 +129,13 @@ final class SettingsSheetHelper {
         page.addView(lookCard);
 
         // ============================================================
-        // Card 3: 편의 기능 (edge handle on/off + usage access)
+        // Card 3: 편의 기능 (usage access)
         // ============================================================
         LinearLayout extraCard = cardGroup(activity, th, "편의 기능");
-        Switch edgeSw = styledSwitch(activity, th, "화면 가장자리 핸들 사용",
-                prefs.isEdgeEnabled() && Settings.canDrawOverlays(activity));
-        extraCard.addView(edgeSw);
-        TextView edgeHint = subText(activity, th, "화면 옆을 밀면 어디서든 앱 서랍을 엽니다.");
-        edgeHint.setPadding(0, 0, 0, th.dp(activity, 4));
-        extraCard.addView(edgeHint);
+        TextView quickHint = subText(activity, th,
+                "알림 패널의 빠른 설정 타일과 홈 화면 분류 위젯으로 어디서든 앱 서랍을 열 수 있습니다.");
+        quickHint.setPadding(0, 0, 0, th.dp(activity, 4));
+        extraCard.addView(quickHint);
         boolean hasUsage = UsageHelper.hasUsagePermission(activity);
         addActionRow(activity, th, extraCard,
                 hasUsage ? "사용 정보 접근 허용됨" : "사용 정보 접근 권한 켜기",
@@ -283,18 +277,6 @@ final class SettingsSheetHelper {
             prefs.saveAiConfig(prov, base, modelEt.getText().toString(),
                     keyEt.getText().toString(), prefs.getAiInstruction(),
                     prefs.isAiJsonMode(), prefs.isAiIncremental());
-
-            boolean wantEdge = edgeSw.isChecked();
-            prefs.setEdgeConfig(wantEdge, prefs.getEdgeSide(), prefs.getEdgeYPct());
-            if (wantEdge && !Settings.canDrawOverlays(activity)) {
-                toast(activity, "엣지 핸들을 켜려면 화면 위에 표시 권한을 먼저 허용하세요");
-                try {
-                    activity.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:" + activity.getPackageName())));
-                } catch (Throwable ignored) {}
-            } else {
-                host.toggleEdgeService(wantEdge);
-            }
 
             dialog.dismiss();
             toast(activity, "설정을 저장했습니다");
@@ -630,16 +612,6 @@ final class SettingsSheetHelper {
         return tv;
     }
 
-    private static Switch styledSwitch(Activity a, ThemeUtils th, String text, boolean checked) {
-        Switch sw = new Switch(a);
-        sw.setText(text);
-        sw.setTextSize(13.5f);
-        sw.setTextColor(th.colorText);
-        sw.setChecked(checked);
-        sw.setPadding(0, th.dp(a, 8), 0, th.dp(a, 8));
-        return sw;
-    }
-
     private static Spinner styledSpinner(Activity a, ThemeUtils th, String[] items) {
         Spinner sp = new Spinner(a);
         ArrayAdapter<String> ad = new ArrayAdapter<>(a, android.R.layout.simple_spinner_dropdown_item, items);
@@ -698,7 +670,7 @@ final class SettingsSheetHelper {
         try {
             return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "2.6.8-ko.4";
+            return "2.6.8-ko.5";
         }
     }
 

@@ -76,17 +76,17 @@ jobs:
             echo "Using keystore from repository secrets."
             printf '%s' "${KEYSTORE_BASE64}" | base64 -d > "${KS_FILE}"
             echo "APP_KS_PASS=${KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
-            echo "APP_KS_ALIAS=${KEY_ALIAS:-appdrawer}" >> "$GITHUB_ENV"
+            echo "APP_KS_ALIAS=${KEY_ALIAS:-smartappdrawer}" >> "$GITHUB_ENV"
           else
             echo "No keystore secret configured: generating an ephemeral CI signing key."
             PASS="ci-$(date +%s)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
             keytool -genkeypair \
               -keystore "${KS_FILE}" \
               -storepass "${PASS}" -keypass "${PASS}" \
-              -alias appdrawer -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias smartappdrawer -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=SmartAppDrawer-KO CI, OU=App, O=SmartAppDrawer-KO, C=KR"
             echo "APP_KS_PASS=${PASS}" >> "$GITHUB_ENV"
-            echo "APP_KS_ALIAS=appdrawer" >> "$GITHUB_ENV"
+            echo "APP_KS_ALIAS=smartappdrawer" >> "$GITHUB_ENV"
           fi
 
       - name: Build signed APK with build.sh
@@ -95,6 +95,7 @@ jobs:
           bash build.sh
           ls -la dist/
           echo "APK_FILE=$(ls dist/*.apk | head -1)" >> "$GITHUB_ENV"
+          "${ANDROID_SDK_ROOT}/build-tools/35.0.0/apksigner" verify --print-certs "$APK_FILE" | head -6 || true
 
       - name: Upload APK as Actions artifact
         uses: actions/upload-artifact@v4
@@ -121,10 +122,10 @@ jobs:
               --title "스마트 앱 서랍 ${TAG} (한국어판)" \
               --notes "feiflyfly/SmartAppDrawer v2.6.8 기반 한국어 포크 빌드입니다.
 
-          - 한국어 UI + 한국 앱 자동 분류 규칙(28개 분류, 430여 개 예외, 1,400여 개 키워드/정규식)
+          - 한국어 UI + 한국 앱 자동 분류 규칙(27개 분류, 416개 예외, 1,411개 키워드/정규식)
           - 한글 초성 검색 지원
           - 설치: APK 다운로드 후 '출처를 알 수 없는 앱 설치' 허용
-          - 이 빌드는 GitHub Actions에서 임시 서명 키로 서명되었습니다. 재빌드 시 덮어쓰기 설치가 필요하면 먼저 기존 앱을 삭제하세요.
+          - v2.6.8-ko.5부터 고정 서명 키(GitHub Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS)로 서명합니다. ko.5 이상은 덮어쓰기 설치가 되며, ko.4 이하에서 올라올 때만 한 번 삭제 후 설치하세요.
 
           원본: https://github.com/feiflyfly/SmartAppDrawer (MIT License, Copyright (c) 2026 feiflyfly)"
           fi

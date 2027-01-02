@@ -6,10 +6,10 @@ SDK="${ANDROID_SDK_ROOT:-/opt/android-sdk}"
 BT="$SDK/build-tools/35.0.0"
 PLATFORM="$SDK/platforms/android-35/android.jar"
 BUILD="$ROOT/build"
-VERSION_NAME="${APP_VERSION_NAME:-2.6.8-ko.4}"
+VERSION_NAME="${APP_VERSION_NAME:-2.6.8-ko.5}"
 OUT_APK="$ROOT/dist/SmartAppDrawer-KO-v${VERSION_NAME}.apk"
 KEYSTORE="${APP_KS_PATH:-$ROOT/keystore/appdrawer-release.jks}"
-KS_ALIAS="${APP_KS_ALIAS:-appdrawer}"
+KS_ALIAS="${APP_KS_ALIAS:-smartappdrawer}"
 KS_PASS="${APP_KS_PASS:-}"
 
 if [ -z "$KS_PASS" ]; then

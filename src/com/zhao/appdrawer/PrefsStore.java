@@ -54,13 +54,6 @@ public class PrefsStore {
     public static final String K_GRID_COLS = "grid_cols"; // 0 = auto
     public static final String K_SORT_MODE = "sort_mode"; // 0=name, 1=smart/common, 2=recent, 3=install
     public static final String K_ONBOARDING_DONE = "onboarding_done";
-    public static final String K_EDGE_ENABLED = "edge_enabled";
-    public static final String K_EDGE_SIDE = "edge_side"; // 0=right, 1=left
-    public static final String K_EDGE_Y_PCT = "edge_y_pct"; // 15..85
-    public static final String K_EDGE_ALPHA_PCT = "edge_alpha_pct"; // 0..100
-    public static final String K_EDGE_HEIGHT_DP = "edge_height_dp"; // 36..200
-    public static final String K_EDGE_WIDTH_DP = "edge_width_dp"; // 2..20
-    public static final String K_EDGE_COLOR = "edge_color_idx"; // 0..4
 
     // Optimal visual defaults ("锤子宫格 · 视觉最佳")
     public static final boolean DEFAULT_GLASS_ON = true;
@@ -78,14 +71,6 @@ public class PrefsStore {
     public static final int DEFAULT_THEME_MODE = 0; // 0=follow system
     public static final int DEFAULT_GRID_COLS = 0; // auto
     public static final boolean DEFAULT_HIDE_EMPTY_CATS = true;
-
-    // Ergonomic one-handed edge handle defaults
-    public static final int DEFAULT_EDGE_SIDE = 0;       // 0=right (natural right-thumb grip)
-    public static final int DEFAULT_EDGE_Y_PCT = 64;     // lower-middle thumb arc
-    public static final int DEFAULT_EDGE_ALPHA_PCT = 35; // subtle translucent bar
-    public static final int DEFAULT_EDGE_HEIGHT_DP = 88; // sleek comfortable length
-    public static final int DEFAULT_EDGE_WIDTH_DP = 5;   // slim pill (hit zone stays >=16dp)
-    public static final int DEFAULT_EDGE_COLOR = 0;      // 0=Google Blue
 
     // AI keys
     public static final String K_AI_PROVIDER = "ai_provider";
@@ -209,32 +194,9 @@ public class PrefsStore {
     public boolean isHideEmptyCats() { return prefs.getBoolean(K_HIDE_EMPTY_CATS, DEFAULT_HIDE_EMPTY_CATS); }
     public boolean isOnboardingDone() { return prefs.getBoolean(K_ONBOARDING_DONE, false); }
     public void setOnboardingDone(boolean done) { prefs.edit().putBoolean(K_ONBOARDING_DONE, done).apply(); }
-    public boolean isEdgeEnabled() { return prefs.getBoolean(K_EDGE_ENABLED, false); }
-    public int getEdgeSide() { return clamp(prefs.getInt(K_EDGE_SIDE, DEFAULT_EDGE_SIDE), 0, 1); }
-    public int getEdgeYPct() { return clamp(prefs.getInt(K_EDGE_Y_PCT, DEFAULT_EDGE_Y_PCT), 15, 85); }
-    public int getEdgeAlphaPct() { return clamp(prefs.getInt(K_EDGE_ALPHA_PCT, DEFAULT_EDGE_ALPHA_PCT), 0, 100); }
-    public int getEdgeHeightDp() { return clamp(prefs.getInt(K_EDGE_HEIGHT_DP, DEFAULT_EDGE_HEIGHT_DP), 36, 200); }
-    public int getEdgeWidthDp() { return clamp(prefs.getInt(K_EDGE_WIDTH_DP, DEFAULT_EDGE_WIDTH_DP), 2, 20); }
-    public int getEdgeColorIdx() { return clamp(prefs.getInt(K_EDGE_COLOR, DEFAULT_EDGE_COLOR), 0, 4); }
 
     public void setSortMode(int mode) { prefs.edit().putInt(K_SORT_MODE, clamp(mode, 0, 3)).apply(); }
     public void setHideEmptyCats(boolean hide) { prefs.edit().putBoolean(K_HIDE_EMPTY_CATS, hide).apply(); }
-    public void setEdgeConfig(boolean enabled, int side, int yPct) {
-        setEdgeConfig(enabled, side, yPct, getEdgeAlphaPct(), getEdgeHeightDp(), getEdgeWidthDp(), getEdgeColorIdx());
-    }
-
-    public void setEdgeConfig(boolean enabled, int side, int yPct, int alphaPct,
-                              int heightDp, int widthDp, int colorIdx) {
-        prefs.edit()
-                .putBoolean(K_EDGE_ENABLED, enabled)
-                .putInt(K_EDGE_SIDE, clamp(side, 0, 1))
-                .putInt(K_EDGE_Y_PCT, clamp(yPct, 15, 85))
-                .putInt(K_EDGE_ALPHA_PCT, clamp(alphaPct, 0, 100))
-                .putInt(K_EDGE_HEIGHT_DP, clamp(heightDp, 36, 200))
-                .putInt(K_EDGE_WIDTH_DP, clamp(widthDp, 2, 20))
-                .putInt(K_EDGE_COLOR, clamp(colorIdx, 0, 4))
-                .apply();
-    }
 
     public void saveAppearance(boolean glassOn, int frost, int bgAlpha, boolean wallpaperBg, int blurRadius,
                                boolean hideNames, boolean hideTabCounts, int tabDisplayMode, int themeMode,
@@ -830,12 +792,6 @@ public class PrefsStore {
             settings.put(K_GRID_COLS, getGridCols());
             settings.put(K_SORT_MODE, getSortMode());
             settings.put(K_HIDE_EMPTY_CATS, isHideEmptyCats());
-            settings.put(K_EDGE_SIDE, getEdgeSide());
-            settings.put(K_EDGE_Y_PCT, getEdgeYPct());
-            settings.put(K_EDGE_ALPHA_PCT, getEdgeAlphaPct());
-            settings.put(K_EDGE_HEIGHT_DP, getEdgeHeightDp());
-            settings.put(K_EDGE_WIDTH_DP, getEdgeWidthDp());
-            settings.put(K_EDGE_COLOR, getEdgeColorIdx());
             settings.put(K_AI_PROVIDER, getAiProvider());
             settings.put(K_AI_BASE, getAiBase());
             settings.put(K_AI_MODEL, getAiModel());
@@ -898,12 +854,6 @@ public class PrefsStore {
                 if (s.has(K_GRID_COLS)) ed.putInt(K_GRID_COLS, clamp(s.optInt(K_GRID_COLS), 0, 6));
                 if (s.has(K_SORT_MODE)) ed.putInt(K_SORT_MODE, clamp(s.optInt(K_SORT_MODE), 0, 3));
                 if (s.has(K_HIDE_EMPTY_CATS)) ed.putBoolean(K_HIDE_EMPTY_CATS, s.optBoolean(K_HIDE_EMPTY_CATS));
-                if (s.has(K_EDGE_SIDE)) ed.putInt(K_EDGE_SIDE, clamp(s.optInt(K_EDGE_SIDE), 0, 1));
-                if (s.has(K_EDGE_Y_PCT)) ed.putInt(K_EDGE_Y_PCT, clamp(s.optInt(K_EDGE_Y_PCT), 15, 85));
-                if (s.has(K_EDGE_ALPHA_PCT)) ed.putInt(K_EDGE_ALPHA_PCT, clamp(s.optInt(K_EDGE_ALPHA_PCT), 0, 100));
-                if (s.has(K_EDGE_HEIGHT_DP)) ed.putInt(K_EDGE_HEIGHT_DP, clamp(s.optInt(K_EDGE_HEIGHT_DP), 36, 200));
-                if (s.has(K_EDGE_WIDTH_DP)) ed.putInt(K_EDGE_WIDTH_DP, clamp(s.optInt(K_EDGE_WIDTH_DP), 2, 20));
-                if (s.has(K_EDGE_COLOR)) ed.putInt(K_EDGE_COLOR, clamp(s.optInt(K_EDGE_COLOR), 0, 4));
                 if (s.has(K_AI_PROVIDER)) ed.putInt(K_AI_PROVIDER, s.optInt(K_AI_PROVIDER));
                 if (s.has(K_AI_BASE)) ed.putString(K_AI_BASE, s.optString(K_AI_BASE));
                 if (s.has(K_AI_MODEL)) ed.putString(K_AI_MODEL, s.optString(K_AI_MODEL));

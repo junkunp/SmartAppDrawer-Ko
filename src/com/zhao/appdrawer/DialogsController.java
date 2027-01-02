@@ -59,7 +59,6 @@ final class DialogsController {
         void onDataChanged(boolean refreshWidgets);
         void requestExportDocument();
         void requestImportDocument();
-        void toggleEdgeService(boolean enable);
         void enterMultiSelect(AppItem initial);
         void triggerAiClassify();
         void runLocalRuleReclassify();
