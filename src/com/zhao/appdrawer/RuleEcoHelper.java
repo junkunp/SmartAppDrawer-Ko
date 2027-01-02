@@ -35,8 +35,8 @@ final class RuleEcoHelper {
 
     private static final String[] MIRROR_LABELS = {"jsDelivr 미러", "GitHub Raw"};
     private static final String[] MIRROR_URLS = {
-            "https://cdn.jsdelivr.net/gh/junkunp/SmartAppDrawer-KO@main/assets/default_rules.json",
-            "https://raw.githubusercontent.com/junkunp/SmartAppDrawer-KO/main/assets/default_rules.json"
+            "https://cdn.jsdelivr.net/gh/junkunp/SmartAppDrawer-Ko@probe/assets/default_rules.json",
+            "https://raw.githubusercontent.com/junkunp/SmartAppDrawer-Ko/probe/assets/default_rules.json"
     };
 
     private RuleEcoHelper() {}
@@ -208,7 +208,7 @@ final class RuleEcoHelper {
             }
         }
         String repoUrl = activity.getString(R.string.github_repo_url).trim();
-        if (repoUrl.isEmpty()) repoUrl = "https://github.com/junkunp/SmartAppDrawer-KO";
+        if (repoUrl.isEmpty()) repoUrl = "https://github.com/junkunp/SmartAppDrawer-Ko";
         final String baseRepo = repoUrl;
 
         if (manual.isEmpty()) {

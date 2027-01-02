@@ -94,7 +94,7 @@ final class OnboardingSheetHelper {
                                         "한 앱을 여러 세부 분류에 동시에 넣을 수 있습니다. 오른쪽 분류를 길게 누르면 수정·삭제·병합, 아이콘을 길게 누르면 태그 편집·고정이 됩니다."),
                                 new CardItem(R.drawable.ic_search, cGreen,
                                         "전체 검색 + Enter로 바로 열기",
-                                        "한글 이름·초성(예: ㅋㅋㅌ)·중국어 병음·키워드로 검색하고, 키보드의 Enter를 누르면 첫 번째 일치 앱이 바로 열립니다.")
+                                        "한글 이름·초성(예: ㅋㅋㅌ)·영문·키워드로 검색하고, 키보드의 Enter를 누르면 첫 번째 일치 앱이 바로 열립니다.")
                         },
                         null, 0
                 ),
@@ -398,7 +398,7 @@ final class OnboardingSheetHelper {
                         dialogs.showSettings();
                     } else if (sd.actionType == 3) {
                         String repo = activity.getString(R.string.github_repo_url).trim();
-                        if (repo.isEmpty()) repo = "https://github.com/junkunp/SmartAppDrawer-KO";
+                        if (repo.isEmpty()) repo = "https://github.com/junkunp/SmartAppDrawer-Ko";
                         dialogs.openExternalUrl(repo + "/blob/main/README.md");
                     }
                 });

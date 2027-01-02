@@ -25,7 +25,21 @@ public class RuleEngine {
     public static final String TAB_COMMON = "자주 쓰는 앱";
     public static final String TAB_RECENT = "최근";
     public static final String TAB_HIDDEN = "숨긴 앱";
-    public static final String CAT_OTHER = "기타";
+    /** Deterministic fallback category for apps that match no rule or system category. */
+    public static final String CAT_FALLBACK = "도구";
+    /** Deterministic fallback for unmatched system apps (ApplicationInfo.FLAG_SYSTEM). */
+    public static final String CAT_SYSTEM_FALLBACK = "시스템";
+    /** Android ApplicationInfo.CATEGORY_* numeric values (minSdk 26). */
+    public static final int APP_CATEGORY_VIDEO = 0;
+    public static final int APP_CATEGORY_AUDIO = 1;
+    public static final int APP_CATEGORY_GAME = 2;
+    public static final int APP_CATEGORY_IMAGE = 3;
+    public static final int APP_CATEGORY_SOCIAL = 4;
+    public static final int APP_CATEGORY_NEWS = 5;
+    public static final int APP_CATEGORY_MAPS = 6;
+    public static final int APP_CATEGORY_PRODUCTIVITY = 7;
+    public static final int APP_CATEGORY_ACCESSIBILITY = 8;
+    public static final int APP_CATEGORY_UNDEFINED = -1;
 
     public static final class ExceptionRule {
         public final String matchLower;
@@ -138,7 +152,7 @@ public class RuleEngine {
                 Collections.addAll(defaultCategories,
                         "소셜·메신저", "쇼핑·결제", "금융·은행", "지도·교통", "영상·음악",
                         "사진·편집", "업무·학습", "AI·생산성", "게임", "생활서비스",
-                        "도구", "시스템", "Google 앱", "기타");
+                        "도구", "시스템", "Google 앱");
             }
         }
     }
@@ -217,9 +231,16 @@ public class RuleEngine {
     }
 
     /**
-     * Classifies an app into one or more categories using exceptions -> rules -> "其他".
+     * Classifies an app into one or more categories using:
+     * custom rules -> exceptions -> ordered rules -> Android ApplicationInfo.category
+     * -> deterministic fallback (시스템 for system apps, otherwise 도구). Never "기타".
      */
     public List<String> categorizeTags(String label, String pkg, Map<String, String> customRules) {
+        return categorizeTags(label, pkg, customRules, APP_CATEGORY_UNDEFINED, false);
+    }
+
+    public List<String> categorizeTags(String label, String pkg, Map<String, String> customRules,
+                                       int appCategory, boolean isSystemApp) {
         String safeLabel = label == null ? "" : label;
         String safePkg = pkg == null ? "" : pkg;
         String labelLower = safeLabel.toLowerCase(Locale.ROOT);
@@ -256,18 +277,57 @@ public class RuleEngine {
             }
         }
 
-        return Collections.singletonList(CAT_OTHER);
+        // 4. Android built-in ApplicationInfo.category as a smart fallback
+        String mapped = mapAppCategory(appCategory);
+        if (mapped != null && (defaultCategories.isEmpty() || defaultCategories.contains(mapped))) {
+            return Collections.singletonList(mapped);
+        }
+
+        // 5. Deterministic fallback: never leave an app unclassified / no "기타" bucket
+        if (isSystemApp) {
+            return Collections.singletonList(CAT_SYSTEM_FALLBACK);
+        }
+        return Collections.singletonList(CAT_FALLBACK);
+    }
+
+    public static String mapAppCategory(int appCategory) {
+        switch (appCategory) {
+            case APP_CATEGORY_VIDEO:
+            case APP_CATEGORY_AUDIO:
+                return "영상·음악";
+            case APP_CATEGORY_GAME:
+                return "게임";
+            case APP_CATEGORY_IMAGE:
+                return "사진·편집";
+            case APP_CATEGORY_SOCIAL:
+                return "소셜·메신저";
+            case APP_CATEGORY_NEWS:
+                return "생활서비스";
+            case APP_CATEGORY_MAPS:
+                return "지도·교통";
+            case APP_CATEGORY_PRODUCTIVITY:
+                return "업무·학습";
+            case APP_CATEGORY_ACCESSIBILITY:
+                return CAT_FALLBACK;
+            default:
+                return null;
+        }
     }
 
     public String categorizePrimary(String label, String pkg) {
         return categorizeTags(label, pkg, null).get(0);
     }
 
+    public String categorizePrimary(String label, String pkg, int appCategory, boolean isSystemApp) {
+        return categorizeTags(label, pkg, null, appCategory, isSystemApp).get(0);
+    }
+
     public static String normalizeCategory(String raw) {
         if (raw == null) return null;
         String trimmed = raw.trim();
         if ("工具系统".equals(trimmed)) return "도구";
-        if ("기타".equals(trimmed)) return CAT_OTHER;
+        // Retired generic bucket: treat stored "기타" values as invalid so the app is re-resolved.
+        if ("기타".equals(trimmed) || "其他".equals(trimmed)) return null;
         if ("null".equalsIgnoreCase(trimmed)) return null;
         return trimmed;
     }
@@ -277,6 +337,7 @@ public class RuleEngine {
         String t = cat.trim();
         if (t.isEmpty() || t.length() > 12) return false;
         if ("null".equalsIgnoreCase(t)) return false;
+        if ("기타".equals(t) || "其他".equals(t)) return false;
         if (TAB_ALL.equals(t) || TAB_COMMON.equals(t) || TAB_RECENT.equals(t) || TAB_HIDDEN.equals(t)) {
             return false;
         }

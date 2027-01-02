@@ -362,6 +362,11 @@ public class PrefsStore {
     }
 
     public List<String> resolveTags(String label, String pkg, RuleEngine engine, Map<String, String> customRules) {
+        return resolveTags(label, pkg, engine, customRules, RuleEngine.APP_CATEGORY_UNDEFINED, false);
+    }
+
+    public List<String> resolveTags(String label, String pkg, RuleEngine engine, Map<String, String> customRules,
+                                    int appCategory, boolean isSystemApp) {
         if (isManual(pkg)) {
             List<String> tags = readTagList("tags_" + pkg);
             if (!tags.isEmpty()) return tags;
@@ -374,7 +379,7 @@ public class PrefsStore {
             if (!aiTags.isEmpty()) return aiTags;
             return Collections.singletonList(aiCat);
         }
-        return engine.categorizeTags(label, pkg, customRules);
+        return engine.categorizeTags(label, pkg, customRules, appCategory, isSystemApp);
     }
 
     public boolean hasAiCategory(String pkg) {
@@ -389,7 +394,7 @@ public class PrefsStore {
                 if (RuleEngine.isValidCategory(n)) clean.add(n);
             }
         }
-        if (clean.isEmpty()) clean.add(RuleEngine.CAT_OTHER);
+        if (clean.isEmpty()) clean.add(RuleEngine.CAT_FALLBACK);
         Set<String> manual = getManualPkgs();
         manual.add(pkg);
         prefs.edit()
@@ -438,7 +443,7 @@ public class PrefsStore {
                     if (RuleEngine.isValidCategory(norm)) clean.add(norm);
                 }
             }
-            if (clean.size() > 1) clean.remove(RuleEngine.CAT_OTHER);
+            if (clean.size() > 1) clean.remove(RuleEngine.CAT_FALLBACK);
             if (clean.isEmpty()) continue;
             for (String t : clean) {
                 if (dismissed.remove(t)) dismissedChanged = true;
@@ -458,7 +463,7 @@ public class PrefsStore {
         for (String t : app.tags) {
             if (!tagToRemove.equals(t)) next.add(t);
         }
-        if (next.isEmpty()) next.add(RuleEngine.CAT_OTHER);
+        if (next.isEmpty()) next.add(RuleEngine.CAT_FALLBACK);
         setManualTags(app.pkg, next);
     }
 
@@ -488,6 +493,27 @@ public class PrefsStore {
         }
         ed.remove(K_AI_SNAPSHOT).apply();
         return cleared;
+    }
+
+    /**
+     * Resets every classification-related setting back to built-in rules:
+     * manual locks/tags, AI categories, custom keyword rules, category order/dismissed
+     * categories and category icons. Appearance & AI connection settings are untouched.
+     */
+    public void resetClassificationState() {
+        SharedPreferences.Editor ed = prefs.edit();
+        for (String k : new ArrayList<>(prefs.getAll().keySet())) {
+            if (k.startsWith("tags_") || k.startsWith("cat_") || k.startsWith("ai_cat_")
+                    || k.startsWith("ai_tags_")) {
+                ed.remove(k);
+            }
+        }
+        ed.remove(K_MANUAL_PKGS);
+        ed.remove(K_CUSTOM_RULES);
+        ed.remove(K_CAT_ORDER);
+        ed.remove(K_DISMISSED_DEFAULT_CATS);
+        ed.remove(K_AI_SNAPSHOT);
+        ed.apply();
     }
 
     // ---- AI Snapshots (Undo / Rollback) ----
@@ -527,7 +553,7 @@ public class PrefsStore {
                     if (entry == null) continue;
                     if (entry.optBoolean("had", false)) {
                         if (entry.has("cat")) {
-                            ed.putString("ai_cat_" + pkg, entry.optString("cat", RuleEngine.CAT_OTHER));
+                            ed.putString("ai_cat_" + pkg, entry.optString("cat", RuleEngine.CAT_FALLBACK));
                         } else {
                             ed.remove("ai_cat_" + pkg);
                         }
@@ -586,6 +612,8 @@ public class PrefsStore {
     public void renameCategory(String oldName, String newName, RuleEngine engine, List<AppItem> apps) {
         String target = RuleEngine.normalizeCategory(newName);
         if (oldName == null || !RuleEngine.isValidCategory(target) || oldName.equals(target)) return;
+        // Built-in fallback categories stay fixed so automatic classification always has a home.
+        if (RuleEngine.CAT_FALLBACK.equals(oldName) || RuleEngine.CAT_SYSTEM_FALLBACK.equals(oldName)) return;
         SharedPreferences.Editor ed = prefs.edit();
         Map<String, ?> all = prefs.getAll();
         for (Map.Entry<String, ?> e : all.entrySet()) {
@@ -643,7 +671,7 @@ public class PrefsStore {
                     for (String t : a.tags) {
                         nextTags.add(oldName.equals(t) ? target : t);
                     }
-                    if (nextTags.size() > 1) nextTags.remove(RuleEngine.CAT_OTHER);
+                    if (nextTags.size() > 1) nextTags.remove(RuleEngine.CAT_FALLBACK);
                     a.setTags(nextTags);
                     if (manual.contains(a.pkg) || !hasAiCategory(a.pkg)) {
                         manual.add(a.pkg);
@@ -663,11 +691,12 @@ public class PrefsStore {
     /**
      * One-tap low-friction delete for small/unwanted categories:
      * - Apps that also belong to other categories simply lose this tag (no forced re-bucket).
-     * - Apps whose only tag is oldName move to "其他".
+     * - Apps whose only tag is oldName move to "도구".
      * - AI-only apps stay unlocked (ai_tags_/ai_cat_ updated) so future AI runs can still refine them.
      */
     public int dissolveCategory(String oldName, RuleEngine engine, List<AppItem> apps) {
-        if (oldName == null || RuleEngine.CAT_OTHER.equals(oldName)) return 0;
+        if (oldName == null || RuleEngine.CAT_FALLBACK.equals(oldName)
+                || RuleEngine.CAT_SYSTEM_FALLBACK.equals(oldName)) return 0;
         SharedPreferences.Editor ed = prefs.edit();
         Map<String, ?> all = prefs.getAll();
         for (Map.Entry<String, ?> e : all.entrySet()) {
@@ -675,13 +704,13 @@ public class PrefsStore {
             if (!(e.getValue() instanceof String)) continue;
             String v = (String) e.getValue();
             if (k.startsWith("cat_") && !all.containsKey("tags_" + k.substring(4))) {
-                if (oldName.equals(v)) ed.putString(k, RuleEngine.CAT_OTHER);
+                if (oldName.equals(v)) ed.putString(k, RuleEngine.CAT_FALLBACK);
             } else if (k.startsWith("ai_cat_") && !all.containsKey("ai_tags_" + k.substring(7))) {
-                if (oldName.equals(v)) ed.putString(k, RuleEngine.CAT_OTHER);
+                if (oldName.equals(v)) ed.putString(k, RuleEngine.CAT_FALLBACK);
             } else if (k.startsWith("tags_") || k.startsWith("ai_tags_")) {
                 List<String> list = splitTags(v);
                 if (list.remove(oldName)) {
-                    if (list.isEmpty()) list.add(RuleEngine.CAT_OTHER);
+                    if (list.isEmpty()) list.add(RuleEngine.CAT_FALLBACK);
                     ed.putString(k, joinTags(list));
                     String primaryKey = (k.startsWith("tags_") ? "cat_" : "ai_cat_") + k.substring(k.startsWith("tags_") ? 5 : 8);
                     ed.putString(primaryKey, list.get(0));
@@ -702,7 +731,7 @@ public class PrefsStore {
                 for (String t : a.tags) {
                     if (!oldName.equals(t)) nextTags.add(t);
                 }
-                if (nextTags.isEmpty()) nextTags.add(RuleEngine.CAT_OTHER);
+                if (nextTags.isEmpty()) nextTags.add(RuleEngine.CAT_FALLBACK);
                 a.setTags(nextTags);
                 if (manual.contains(a.pkg) || !hasAiCategory(a.pkg)) {
                     manual.add(a.pkg);
@@ -733,7 +762,7 @@ public class PrefsStore {
 
     public void deleteOrMergeCategory(String oldName, String fallbackTarget, RuleEngine engine, List<AppItem> apps) {
         String target = (fallbackTarget == null || !RuleEngine.isValidCategory(fallbackTarget))
-                ? RuleEngine.CAT_OTHER : fallbackTarget;
+                ? RuleEngine.CAT_FALLBACK : fallbackTarget;
         renameCategory(oldName, target, engine, apps);
         List<String> order = getCategoryOrder(engine, apps);
         order.remove(oldName);

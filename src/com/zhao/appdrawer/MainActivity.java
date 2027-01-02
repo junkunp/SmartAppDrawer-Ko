@@ -1196,13 +1196,18 @@ public class MainActivity extends Activity implements DialogsController.Host {
             actions.add(() -> showShortcutsDialog(app, shortcuts));
         }
 
-        if (!isVirtualTab(currentTab) && !RuleEngine.CAT_OTHER.equals(currentTab) && app.hasCategory(currentTab)) {
+        if (!isVirtualTab(currentTab) && app.hasCategory(currentTab)
+                && (app.tags.size() > 1 || app.manualLocked)) {
             final String tabToDrop = currentTab;
             labels.add(app.tags.size() > 1
                     ? "「" + tabToDrop + "」에서 제거(나머지 분류 유지)"
-                    : "「" + tabToDrop + "」에서 「기타」로 이동");
+                    : "분류 고정 해제(자동 분류로 되돌리기)");
             actions.add(() -> {
-                prefs.removeTagFromApp(app, tabToDrop);
+                if (app.tags.size() > 1) {
+                    prefs.removeTagFromApp(app, tabToDrop);
+                } else {
+                    prefs.clearManualLock(app.pkg);
+                }
                 repo.reResolveAllCategories(allApps);
                 onDataChanged(true);
                 toast("「" + tabToDrop + "」에서 제외: " + app.label);
@@ -1319,7 +1324,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
 
         List<String> labels = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
-        if (!isVirtualTab(currentTab) && !RuleEngine.CAT_OTHER.equals(currentTab)) {
+        if (!isVirtualTab(currentTab)) {
             int curCount = countAiCandidates(AI_MODE_CURRENT_TAB, currentTab);
             if (curCount > 0) {
                 final String tabTarget = currentTab;
@@ -1327,7 +1332,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
                 actions.add(() -> startAiClassifyForCategory(tabTarget));
             }
         }
-        labels.add("빠른 분류 보완(「기타」 미분류만: " + onlyOther + "개)");
+        labels.add("기본 분류(도구·시스템) 앱만 빠르게 다듬기(" + onlyOther + "개)");
         actions.add(() -> startAiClassifyMode(AI_MODE_ONLY_OTHER, null));
         labels.add("전체 정밀 재정렬(" + all + "개, 중복 허용, 3개 동시 처리)");
         actions.add(() -> startAiClassifyMode(AI_MODE_ALL, null));
@@ -1347,9 +1352,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
         for (AppItem a : allApps) {
             if (a.hidden || a.manualLocked) continue;
             if (mode == AI_MODE_ONLY_OTHER) {
-                if (RuleEngine.CAT_OTHER.equals(a.primaryCategory)) c++;
+                if (!prefs.hasAiCategory(a.pkg) && (RuleEngine.CAT_FALLBACK.equals(a.primaryCategory)
+                        || RuleEngine.CAT_SYSTEM_FALLBACK.equals(a.primaryCategory))) c++;
             } else if (mode == AI_MODE_NO_AI) {
-                if (!prefs.hasAiCategory(a.pkg) || RuleEngine.CAT_OTHER.equals(a.primaryCategory)) c++;
+                if (!prefs.hasAiCategory(a.pkg)) c++;
             } else if (mode == AI_MODE_CURRENT_TAB) {
                 if (targetTab != null && a.hasCategory(targetTab)) c++;
             } else {
@@ -1393,9 +1399,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
             appByPkg.put(a.pkg, a);
             if (a.hidden || a.manualLocked) continue;
             if (mode == AI_MODE_ONLY_OTHER) {
-                if (RuleEngine.CAT_OTHER.equals(a.primaryCategory)) candidates.add(a);
+                if (!prefs.hasAiCategory(a.pkg) && (RuleEngine.CAT_FALLBACK.equals(a.primaryCategory)
+                        || RuleEngine.CAT_SYSTEM_FALLBACK.equals(a.primaryCategory))) candidates.add(a);
             } else if (mode == AI_MODE_NO_AI) {
-                if (!prefs.hasAiCategory(a.pkg) || RuleEngine.CAT_OTHER.equals(a.primaryCategory)) candidates.add(a);
+                if (!prefs.hasAiCategory(a.pkg)) candidates.add(a);
             } else if (mode == AI_MODE_CURRENT_TAB) {
                 if (targetTab != null && a.hasCategory(targetTab)) candidates.add(a);
             } else {
@@ -1406,7 +1413,7 @@ public class MainActivity extends Activity implements DialogsController.Host {
             new AlertDialog.Builder(this, theme.dialogThemeRes())
                     .setTitle("현재 범위에는 분류할 앱이 없습니다")
                     .setMessage(mode == AI_MODE_ONLY_OTHER
-                            ? "로컬 규칙이 모든 앱을 분류했습니다(「기타」 없음). 전체 앱에 대해 AI 정밀 다중 태그 재정렬을 실행할까요?"
+                            ? "기본 분류(도구·시스템)로만 잡힌 앱 중 아직 AI로 다듬지 않은 앱이 없습니다. 전체 앱에 대해 AI 정밀 다중 태그 재정렬을 실행할까요?"
                             : "처리할 앱이 없습니다(수동 고정 앱은 AI가 덮어쓰지 않음). 전체를 다시 분류할까요?")
                     .setPositiveButton("전체 동시 재정렬", (d, w) -> startAiClassifyMode(AI_MODE_ALL, null))
                     .setNegativeButton("취소", null)
@@ -1716,10 +1723,10 @@ public class MainActivity extends Activity implements DialogsController.Host {
         repo.reResolveAllCategories(allApps);
         int matched = 0;
         for (AppItem a : allApps) {
-            if (!a.hidden && !RuleEngine.CAT_OTHER.equals(a.primaryCategory)) matched++;
+            if (!a.hidden) matched++;
         }
         onDataChanged(true);
-        toast("로컬 규칙으로 재분류: " + matched + "/" + allApps.size() + "개 앱 분류됨");
+        toast("로컬 규칙으로 재분류: " + matched + "개 앱 분류 완료");
     }
 
     @Override

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -175,6 +176,11 @@ public class AppRepository {
             CharSequence rawLabel = ri.loadLabel(pm);
             String label = rawLabel == null ? pkg : rawLabel.toString();
             AppItem item = new AppItem(pkg, ri.activityInfo.name, label);
+            ApplicationInfo appInfo = ri.activityInfo.applicationInfo;
+            if (appInfo != null) {
+                item.appCategory = appInfo.category;
+                item.systemApp = (appInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            }
 
             PinyinHelper.Result py = PinyinHelper.convert(label);
             item.pinyinFull = py.full;
@@ -193,7 +199,7 @@ public class AppRepository {
                     for (String t : ex.tags) prefs.unDismissCategory(t);
                 }
             }
-            item.setTags(prefs.resolveTags(label, pkg, ruleEngine, customRules));
+            item.setTags(prefs.resolveTags(label, pkg, ruleEngine, customRules, item.appCategory, item.systemApp));
 
             UsageStats us = usageMap.get(pkg);
             if (us != null) {
@@ -239,7 +245,7 @@ public class AppRepository {
             item.manualLocked = prefs.isManual(item.pkg);
             item.pinned = prefs.isPinned(item.pkg);
             item.hidden = prefs.isHidden(item.pkg);
-            item.setTags(prefs.resolveTags(item.label, item.pkg, ruleEngine, customRules));
+            item.setTags(prefs.resolveTags(item.label, item.pkg, ruleEngine, customRules, item.appCategory, item.systemApp));
         }
     }
 

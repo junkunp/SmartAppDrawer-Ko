@@ -12,8 +12,8 @@
     <string name="shortcut_ai_long">AI 증분 스마트 분류 시작</string>
 
     <!-- 한국어 포크 저장소 및 원작자 후원 링크 설정 (비워 두면 해당 항목이 자동으로 숨겨집니다) -->
-    <string name="github_repo_url">https://github.com/junkunp/SmartAppDrawer-KO</string>
-    <string name="sponsor_github_url">https://github.com/feiflyfly/SmartAppDrawer#支持项目</string>
+    <string name="github_repo_url">https://github.com/junkunp/SmartAppDrawer-Ko</string>
+    <string name="sponsor_github_url">https://github.com/feiflyfly/SmartAppDrawer</string>
     <string name="sponsor_afdian_url"></string>
     <string name="sponsor_coffee_url"></string>
     <string name="sponsor_note">이 앱은 원작자 feiflyfly의 MIT 라이선스 오픈소스 SmartAppDrawer를 한국어로 현지화한 버전입니다. 완전 무료·광고 없음이며, 원작자에게 자발적으로 후원하거나 GitHub에서 Star를 눌러 주세요!</string>

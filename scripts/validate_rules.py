@@ -8,8 +8,9 @@ import re
 import sys
 from pathlib import Path
 
-RESERVED_CATS = {"전체", "자주 쓰는 앱", "최근", "숨긴 앱", "null"}
+RESERVED_CATS = {"전체", "자주 쓰는 앱", "최근", "숨긴 앱", "null", "기타"}
 RISKY_GENERIC_MATCHES = {"github", "com", "org", "net", "app", "android", "google", "http", "www"}
+HANZI_RE = re.compile(r"[\u4e00-\u9fff]")
 
 
 def is_valid_category(cat: str) -> bool:
@@ -72,6 +73,8 @@ def validate(path: Path) -> int:
             errors.append(f"exceptions[{idx}] missing non-empty 'match'.")
             continue
         norm_match = match.strip().lower()
+        if HANZI_RE.search(match):
+            errors.append(f"Chinese (Hanzi) exception match is not allowed: {match!r}")
         if norm_match in seen_matches:
             errors.append(f"Duplicate exception match: {norm_match!r}")
         seen_matches.add(norm_match)
@@ -87,7 +90,7 @@ def validate(path: Path) -> int:
         for t in tags:
             if not is_valid_category(t):
                 errors.append(f"exceptions[{idx}] ({norm_match!r}) has invalid tag: {t!r}")
-            elif t != "기타" and t not in seen_cats:
+            elif t not in seen_cats:
                 warnings.append(f"exceptions[{idx}] ({norm_match!r}) uses tag {t!r} not in 'categories'.")
 
     if not isinstance(rules, dict) or not rules:
@@ -98,7 +101,7 @@ def validate(path: Path) -> int:
     for cat, tokens in rules.items():
         if not is_valid_category(cat):
             errors.append(f"Invalid rule category key: {cat!r}")
-        elif cat != "기타" and cat not in seen_cats:
+        elif cat not in seen_cats:
             warnings.append(f"Rule category {cat!r} is not listed in 'categories'.")
         if not isinstance(tokens, list):
             errors.append(f"rules[{cat!r}] must be an array.")
@@ -110,6 +113,8 @@ def validate(path: Path) -> int:
                 continue
             t = tok.strip()
             low = t.lower()
+            if HANZI_RE.search(t):
+                errors.append(f"Chinese (Hanzi) token in rules[{cat!r}] is not allowed: {t!r}")
             if low in seen_tok:
                 warnings.append(f"Duplicate token in rules[{cat!r}]: {t!r}")
             seen_tok.add(low)

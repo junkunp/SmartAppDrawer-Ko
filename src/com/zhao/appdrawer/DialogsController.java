@@ -551,7 +551,7 @@ final class DialogsController {
                     }
                     for (AppItem a : targets) {
                         Set<String> next = new LinkedHashSet<>(a.tags);
-                        if (next.size() == 1 && next.contains(RuleEngine.CAT_OTHER)) next.clear();
+                        if (next.size() == 1 && next.contains(RuleEngine.CAT_FALLBACK)) next.clear();
                         next.add(name);
                         prefs.setManualTags(a.pkg, new ArrayList<>(next));
                     }
@@ -565,7 +565,7 @@ final class DialogsController {
                     for (int i = 0; i < allCats.size(); i++) {
                         if (checked[i]) chosen.add(allCats.get(i));
                     }
-                    if (chosen.isEmpty()) chosen.add(RuleEngine.CAT_OTHER);
+                    if (chosen.isEmpty()) chosen.add(RuleEngine.CAT_FALLBACK);
                     for (AppItem a : targets) {
                         prefs.setManualTags(a.pkg, chosen);
                     }
@@ -634,13 +634,15 @@ final class DialogsController {
             if (!a.hidden && a.hasCategory(cat)) count++;
         }
         List<String> opts = new ArrayList<>();
+        boolean fixedFallback = RuleEngine.CAT_FALLBACK.equals(cat)
+                || RuleEngine.CAT_SYSTEM_FALLBACK.equals(cat);
         opts.add("분류 아이콘 설정(내장 / 갤러리 이미지)");
-        if (count > 0) opts.add("AI로 이 분류 세분화 재정렬(" + count + "개)");
-        if (!RuleEngine.CAT_OTHER.equals(cat)) {
-            opts.add("분류 삭제(중복 항목은 태그만 제거, 나머지는 「기타」로)");
+        if (count > 0 && !fixedFallback) opts.add("AI로 이 분류 세분화 재정렬(" + count + "개)");
+        if (!fixedFallback) {
+            opts.add("분류 삭제(중복 항목은 태그만 제거, 나머지는 「도구」로)");
+            opts.add("이름 변경");
+            opts.add("다른 분류로 병합…");
         }
-        opts.add("이름 변경");
-        opts.add("다른 분류로 병합…");
         if (index > 0) opts.add("위로 한 칸");
         if (index < order.size() - 1) opts.add("아래로 한 칸");
 
@@ -676,7 +678,7 @@ final class DialogsController {
                     } else if ("다른 분류로 병합…".equals(pick)) {
                         List<String> targets = new ArrayList<>(order);
                         targets.remove(cat);
-                        if (targets.isEmpty()) targets.add(RuleEngine.CAT_OTHER);
+                        if (targets.isEmpty()) targets.add(RuleEngine.CAT_FALLBACK);
                         builder().setTitle("「" + cat + "」의 앱을 이동할 분류:")
                                 .setItems(targets.toArray(new String[0]), (d2, w2) -> {
                                     String target = targets.get(w2);

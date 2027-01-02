@@ -1,5 +1,8 @@
 package com.zhao.appdrawer;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -8,9 +11,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
- * Pure-JVM unit tests verifying RuleEngine, PinyinHelper (Chinese pinyin + Korean choseong),
+ * Pure-JVM unit tests verifying RuleEngine, PinyinHelper (Korean choseong search),
  * and AiClient parsing/prompt logic against the Korean rule set.
  */
 public class CoreLogicTest {
@@ -32,39 +36,60 @@ public class CoreLogicTest {
                 Files.readAllBytes(Paths.get("assets/default_rules.json")), StandardCharsets.UTF_8);
         RuleEngine engine = RuleEngine.fromJson(rulesJson);
 
-        System.out.println("=== RuleEngine Tests (legacy Chinese rules kept) ===");
-        List<String> alipay = engine.categorizeTags("支付宝", "com.eg.android.alipaygphone", null);
-        check("Alipay multi-tag", alipay.contains("쇼핑·결제") && alipay.contains("금융·은행"), alipay.toString());
-
-        List<String> ant = engine.categorizeTags("支付宝蚂蚁", "com.antgroup.wealth", null);
-        check("Alipay Ant not shadowed", ant.equals(Collections.singletonList("금융·은행")), ant.toString());
-
-        check("QQ邮箱 -> 업무·학습",
-                "업무·학습".equals(engine.categorizePrimary("QQ邮箱", "com.tencent.androidqqmail")),
-                engine.categorizePrimary("QQ邮箱", "com.tencent.androidqqmail"));
-
-        check("QQ浏览器 -> 도구",
-                "도구".equals(engine.categorizePrimary("QQ浏览器", "com.tencent.mtt")),
-                engine.categorizePrimary("QQ浏览器", "com.tencent.mtt"));
-
-        check("QQ -> 소셜·메신저",
-                "소셜·메신저".equals(engine.categorizePrimary("QQ", "com.tencent.mobileqq")),
-                engine.categorizePrimary("QQ", "com.tencent.mobileqq"));
-
+        System.out.println("=== RuleEngine Core Tests ===");
         check("Timer -> 도구", "도구".equals(engine.categorizePrimary("Timer Pro", "com.example.timer")),
                 engine.categorizePrimary("Timer Pro", "com.example.timer"));
 
-        check("Runtime -> 기타", "기타".equals(engine.categorizePrimary("App Runtime", "com.example.runtime")),
+        check("Unknown app falls back to 도구 (no 기타)",
+                "도구".equals(engine.categorizePrimary("App Runtime", "com.example.runtime")),
                 engine.categorizePrimary("App Runtime", "com.example.runtime"));
 
-        check("TIM -> 소셜·메신저", "소셜·메신저".equals(engine.categorizePrimary("TIM", "com.tencent.tim")),
-                engine.categorizePrimary("TIM", "com.tencent.tim"));
+        check("Unknown system app falls back to 시스템",
+                "시스템".equals(engine.categorizePrimary("App Runtime", "com.example.runtime",
+                        RuleEngine.APP_CATEGORY_UNDEFINED, true)),
+                engine.categorizePrimary("App Runtime", "com.example.runtime",
+                        RuleEngine.APP_CATEGORY_UNDEFINED, true));
 
-        check("12306 -> 지도·교통", "지도·교통".equals(engine.categorizePrimary("铁路12306", "com.MobileTicket")),
-                engine.categorizePrimary("铁路12306", "com.MobileTicket"));
-
-        check("微信读书 -> 업무·학습", "업무·학습".equals(engine.categorizePrimary("微信读书", "com.tencent.weread")),
-                engine.categorizePrimary("微信读书", "com.tencent.weread"));
+        check("ApplicationInfo CATEGORY_GAME -> 게임",
+                "게임".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_GAME, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_GAME, false));
+        check("ApplicationInfo CATEGORY_VIDEO -> 영상·음악",
+                "영상·음악".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_VIDEO, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_VIDEO, false));
+        check("ApplicationInfo CATEGORY_AUDIO -> 영상·음악",
+                "영상·음악".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_AUDIO, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_AUDIO, false));
+        check("ApplicationInfo CATEGORY_IMAGE -> 사진·편집",
+                "사진·편집".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_IMAGE, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_IMAGE, false));
+        check("ApplicationInfo CATEGORY_SOCIAL -> 소셜·메신저",
+                "소셜·메신저".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_SOCIAL, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_SOCIAL, false));
+        check("ApplicationInfo CATEGORY_NEWS -> 생활서비스",
+                "생활서비스".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_NEWS, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_NEWS, false));
+        check("ApplicationInfo CATEGORY_MAPS -> 지도·교통",
+                "지도·교통".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_MAPS, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_MAPS, false));
+        check("ApplicationInfo CATEGORY_PRODUCTIVITY -> 업무·학습",
+                "업무·학습".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_PRODUCTIVITY, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_PRODUCTIVITY, false));
+        check("ApplicationInfo CATEGORY_ACCESSIBILITY -> 도구",
+                "도구".equals(engine.categorizePrimary("알수없는앱", "com.unknown.zzz",
+                        RuleEngine.APP_CATEGORY_ACCESSIBILITY, false)),
+                engine.categorizePrimary("알수없는앱", "com.unknown.zzz", RuleEngine.APP_CATEGORY_ACCESSIBILITY, false));
+        check("Rules take priority over ApplicationInfo.category",
+                "소셜·메신저".equals(engine.categorizePrimary("카카오톡", "com.kakao.talk",
+                        RuleEngine.APP_CATEGORY_GAME, false)),
+                engine.categorizePrimary("카카오톡", "com.kakao.talk", RuleEngine.APP_CATEGORY_GAME, false));
 
         check("YouTube -> 영상·음악", "영상·음악".equals(engine.categorizePrimary("YouTube", "com.google.android.youtube")),
                 engine.categorizePrimary("YouTube", "com.google.android.youtube"));
@@ -81,9 +106,10 @@ public class CoreLogicTest {
                 "연구도구".equals(engine.categorizeTags("My Lab App", "com.google.android.lab", custom).get(0)),
                 engine.categorizeTags("My Lab App", "com.google.android.lab", custom).toString());
 
-        check("isValidCategory rejects null/reserved/long/bad chars",
+        check("isValidCategory rejects null/reserved/기타/long/bad chars",
                 !RuleEngine.isValidCategory(null)
                         && !RuleEngine.isValidCategory("null")
+                        && !RuleEngine.isValidCategory("기타")
                         && !RuleEngine.isValidCategory("전체")
                         && !RuleEngine.isValidCategory("자주 쓰는 앱")
                         && !RuleEngine.isValidCategory("최근")
@@ -96,6 +122,56 @@ public class CoreLogicTest {
         check("normalizeCategory legacy merge 工具系统 -> 도구",
                 "도구".equals(RuleEngine.normalizeCategory("工具系统")),
                 String.valueOf(RuleEngine.normalizeCategory("工具系统")));
+        check("normalizeCategory retires 기타 -> null",
+                RuleEngine.normalizeCategory("기타") == null && RuleEngine.normalizeCategory("其他") == null,
+                String.valueOf(RuleEngine.normalizeCategory("기타")));
+
+        System.out.println("=== Chinese Rules Removed Tests ===");
+        check("微信 has no Chinese rule -> fallback 도구",
+                "도구".equals(engine.categorizePrimary("微信", "com.tencent.mm")),
+                engine.categorizePrimary("微信", "com.tencent.mm"));
+        check("QQ has no Chinese rule -> fallback 도구",
+                "도구".equals(engine.categorizePrimary("QQ", "com.tencent.mobileqq")),
+                engine.categorizePrimary("QQ", "com.tencent.mobileqq"));
+
+        JSONObject ruleRoot = new JSONObject(rulesJson);
+        Pattern hanzi = Pattern.compile("[\\u4e00-\\u9fff]");
+        int hanziHits = 0;
+        JSONArray excArr = ruleRoot.optJSONArray("exceptions");
+        for (int i = 0; excArr != null && i < excArr.length(); i++) {
+            JSONObject ex = excArr.optJSONObject(i);
+            if (ex != null && hanzi.matcher(ex.optString("match", "")).find()) hanziHits++;
+        }
+        JSONObject ruleObj = ruleRoot.optJSONObject("rules");
+        JSONArray names = ruleObj != null ? ruleObj.names() : null;
+        for (int i = 0; names != null && i < names.length(); i++) {
+            JSONArray arr = ruleObj.optJSONArray(names.getString(i));
+            for (int j = 0; arr != null && j < arr.length(); j++) {
+                if (hanzi.matcher(arr.optString(j, "")).find()) hanziHits++;
+            }
+        }
+        check("No Hanzi in exceptions or rule tokens", hanziHits == 0, "hanziHits=" + hanziHits);
+
+        int chineseBrandHits = 0;
+        String[] blockedBrands = {"wechat", "alipay", "taobao", "pinduoduo", "douyin", "bilibili",
+                "qqmusic", "meituan", "xiaohongshu", "weibo", "zhihu", "tencent", "iqiyi", "youku", "quark"};
+        for (int i = 0; names != null && i < names.length(); i++) {
+            JSONArray arr = ruleObj.optJSONArray(names.getString(i));
+            for (int j = 0; arr != null && j < arr.length(); j++) {
+                String low = arr.optString(j, "").toLowerCase();
+                for (String b : blockedBrands) {
+                    if (low.contains(b)) chineseBrandHits++;
+                }
+            }
+        }
+        for (int i = 0; excArr != null && i < excArr.length(); i++) {
+            JSONObject ex = excArr.optJSONObject(i);
+            String low = ex == null ? "" : ex.optString("match", "").toLowerCase();
+            for (String b : blockedBrands) {
+                if (low.contains(b)) chineseBrandHits++;
+            }
+        }
+        check("No Chinese app brand rules remain", chineseBrandHits == 0, "hits=" + chineseBrandHits);
 
         System.out.println("=== Korean App Classification Tests ===");
         check("카카오톡 -> 소셜·메신저",
@@ -221,16 +297,45 @@ public class CoreLogicTest {
         check("당근마켓 -> 쇼핑·결제", "쇼핑·결제".equals(engine.categorizePrimary("당근마켓", "com.towneers.www")),
                 engine.categorizePrimary("당근마켓", "com.towneers.www"));
 
+        System.out.println("=== New Korean Keyword Coverage Tests ===");
+        check("동네 마트 -> 장보기·마트 (마트 lookbehind)",
+                "장보기·마트".equals(engine.categorizePrimary("동네 마트", "com.example.mart")),
+                engine.categorizePrimary("동네 마트", "com.example.mart"));
+        check("스마트스토어 -> 쇼핑·결제 (not 스마트→마트)",
+                "쇼핑·결제".equals(engine.categorizePrimary("스마트스토어", "com.example.smartstore")),
+                engine.categorizePrimary("스마트스토어", "com.example.smartstore"));
+        check("스마트싱스 -> 시스템 (not 장보기)",
+                "시스템".equals(engine.categorizePrimary("스마트싱스", "com.samsung.android.oneconnect")),
+                engine.categorizePrimary("스마트싱스", "com.samsung.android.oneconnect"));
+        check("카드게임 -> 게임 (not 금융)",
+                "게임".equals(engine.categorizePrimary("카드게임", "com.example.cardgame")),
+                engine.categorizePrimary("카드게임", "com.example.cardgame"));
+        check("모바일 카드 -> 금융·은행",
+                "금융·은행".equals(engine.categorizePrimary("모바일 카드", "com.example.card")),
+                engine.categorizePrimary("모바일 카드", "com.example.card"));
+        check("오늘의 뉴스 -> 생활서비스",
+                "생활서비스".equals(engine.categorizePrimary("오늘의 뉴스", "com.example.news")),
+                engine.categorizePrimary("오늘의 뉴스", "com.example.news"));
+        check("모바일 백신 -> 비밀번호·보안",
+                "비밀번호·보안".equals(engine.categorizePrimary("모바일 백신", "com.example.vaccine")),
+                engine.categorizePrimary("모바일 백신", "com.example.vaccine"));
+        check("엑셀 뷰어 -> 업무·학습",
+                "업무·학습".equals(engine.categorizePrimary("엑셀 뷰어", "com.example.excel")),
+                engine.categorizePrimary("엑셀 뷰어", "com.example.excel"));
+        check("항공권 예약 -> 지도·교통",
+                "지도·교통".equals(engine.categorizePrimary("항공권 예약", "com.example.flight")),
+                engine.categorizePrimary("항공권 예약", "com.example.flight"));
+        check("심야 라디오 -> 영상·음악",
+                "영상·음악".equals(engine.categorizePrimary("심야 라디오", "com.example.radio")),
+                engine.categorizePrimary("심야 라디오", "com.example.radio"));
+        check("도서관 -> 업무·학습",
+                "업무·학습".equals(engine.categorizePrimary("우리 도서관", "com.example.library")),
+                engine.categorizePrimary("우리 도서관", "com.example.library"));
+        check("인공지능 비서 -> AI·생산성",
+                "AI·생산성".equals(engine.categorizePrimary("인공지능 비서", "com.example.aiapp")),
+                engine.categorizePrimary("인공지능 비서", "com.example.aiapp"));
+
         System.out.println("=== PinyinHelper & Korean Choseong Tests ===");
-        PinyinHelper.Result wx = PinyinHelper.convert("微信");
-        check("微信 pinyin", "weixin".equals(wx.full) && "wx".equals(wx.initials), wx.full + "/" + wx.initials);
-
-        PinyinHelper.Result zfb = PinyinHelper.convert("支付宝");
-        check("支付宝 pinyin", "zhifubao".equals(zfb.full) && "zfb".equals(zfb.initials), zfb.full + "/" + zfb.initials);
-
-        PinyinHelper.Result zgyh = PinyinHelper.convert("中国银行");
-        check("中国银行 polyphone 行->h", "zgyh".equals(zgyh.initials), zgyh.full + "/" + zgyh.initials);
-
         PinyinHelper.Result gm = PinyinHelper.convert("Google Maps");
         check("Google Maps initials", "gm".equals(gm.initials) && "googlemaps".equals(gm.full), gm.full + "/" + gm.initials);
 
@@ -239,21 +344,12 @@ public class CoreLogicTest {
         PinyinHelper.Result naver = PinyinHelper.convert("네이버 지도");
         check("네이버 지도 choseong initials", "ㄴㅇㅂㅈㄷ".equals(naver.initials), "'" + naver.initials + "'");
 
-        AppItem wxItem = new AppItem("com.tencent.mm", "", "微信");
-        wxItem.pinyinFull = wx.full;
-        wxItem.pinyinInitials = wx.initials;
-        wxItem.setSingleCategory("소셜·메신저");
-        check("Matches initial wx", PinyinHelper.matches(wxItem, "wx"), "wx");
-        check("Matches full weix", PinyinHelper.matches(wxItem, "weix"), "weix");
-        check("Matches tag 소셜", PinyinHelper.matches(wxItem, "소셜"), "소셜");
-        check("Does not match zfb", !PinyinHelper.matches(wxItem, "zfb"), "zfb");
-
         AppItem kakaoItem = new AppItem("com.kakao.talk", "", "카카오톡");
         kakaoItem.pinyinFull = kakao.full;
         kakaoItem.pinyinInitials = kakao.initials;
         kakaoItem.setSingleCategory("소셜·메신저");
         check("Korean matches full name 카카오", PinyinHelper.matches(kakaoItem, "카카오"), "카카오");
-        check("Korean matches choseong ㅋㅋㅌ", PinyinHelper.matches(kakaoItem, "ㅋㅋㅇㅌ"), "ㅋㅋㅇㅌ");
+        check("Korean matches choseong ㅋㅋㅇㅌ", PinyinHelper.matches(kakaoItem, "ㅋㅋㅇㅌ"), "ㅋㅋㅇㅌ");
         check("Korean matches by package kakao", PinyinHelper.matches(kakaoItem, "kakao"), "kakao");
         check("Korean does not match ㅎㅎ", !PinyinHelper.matches(kakaoItem, "ㅎㅎ"), "ㅎㅎ");
 
@@ -289,9 +385,10 @@ public class CoreLogicTest {
                 !parsed.containsKey("com.example.d"),
                 parsed.toString());
 
+        AppItem sampleItem = new AppItem("com.kakao.talk", "", "카카오톡");
         String prompt = AiClient.buildPrompt(
                 Arrays.asList("도구", "연구도구"), "실험실 앱은 연구도구로",
-                Collections.singletonList(wxItem));
+                Collections.singletonList(sampleItem));
         check("Prompt propagates dynamic categories",
                 prompt.contains("도구、연구도구") && prompt.contains("실험실 앱은 연구도구로"),
                 prompt);
@@ -324,22 +421,10 @@ public class CoreLogicTest {
                         && AiClient.preferredReasoningEffort("https://api.deepseek.com/v1", "deepseek-chat") == null,
                 "reasoning effort mismatch");
 
-        System.out.println("=== Fine-grained & Multi-tag Tests ===");
-        List<String> tbFlash = engine.categorizeTags("淘宝闪购", "com.taobao.flash", null);
-        check("淘宝闪购 -> [배달, 쇼핑·결제]", tbFlash.equals(Arrays.asList("배달", "쇼핑·결제")), tbFlash.toString());
-
-        List<String> meituan = engine.categorizeTags("美团", "com.sankuai.meituan", null);
-        check("美团 -> [배달, 외식·카페]", meituan.equals(Arrays.asList("배달", "외식·카페")), meituan.toString());
-
-        List<String> mtWm = engine.categorizeTags("美团外卖", "com.sankuai.meituan.takeoutnew", null);
-        check("美团外卖 -> [배달]", mtWm.equals(Collections.singletonList("배달")), mtWm.toString());
-
-        List<String> jg12123 = engine.categorizeTags("交管12123", "com.tmri.app.main", null);
-        check("交管12123 -> [공공·행정, 지도·교통]", jg12123.equals(Arrays.asList("공공·행정", "지도·교통")), jg12123.toString());
-
-        String multiPrompt = AiClient.buildPrompt(Arrays.asList("배달", "쇼핑·결제"), "", Collections.singletonList(wxItem));
+        String multiPrompt = AiClient.buildPrompt(Arrays.asList("배달", "쇼핑·결제"), "", Collections.singletonList(sampleItem));
         check("AI prompt encourages fine-grained multi-tag classification in Korean",
-                multiPrompt.contains("세분화 우선") && multiPrompt.contains("중복 허용") && multiPrompt.contains("카카오페이"),
+                multiPrompt.contains("세분화 우선") && multiPrompt.contains("중복 허용") && multiPrompt.contains("카카오페이")
+                        && !multiPrompt.contains("기타"),
                 multiPrompt);
 
         String multiRaw = "<think>fake {\"x\":[\"y\"]}</think>\n```json\n"
@@ -348,7 +433,7 @@ public class CoreLogicTest {
                 + "\"com.cap\":[\"A\",\"B\",\"C\",\"D\"],"
                 + "\"com.bad\":[\"전체\",null,\"工具系统\"]}\n```";
         Map<String, List<String>> multiParsed = AiClient.parseMultiCategoryResponse(multiRaw);
-        check("parseMultiCategoryResponse array + dedup + strip 기타",
+        check("parseMultiCategoryResponse array + dedup + reject 기타",
                 Arrays.asList("배달", "쇼핑·결제").equals(multiParsed.get("com.tb")),
                 String.valueOf(multiParsed.get("com.tb")));
         check("parseMultiCategoryResponse comma string fallback",
@@ -368,25 +453,19 @@ public class CoreLogicTest {
                 engine.categorizePrimary("Lindo", "com.lucaslus.lindo"));
         check("Eta Flat -> AI·생산성", "AI·생산성".equals(engine.categorizePrimary("Eta Flat", "dev.zhengnan.etaflat")),
                 engine.categorizePrimary("Eta Flat", "dev.zhengnan.etaflat"));
-        check("抖音商城 -> 쇼핑·결제 (not 영상·음악)",
-                "쇼핑·결제".equals(engine.categorizePrimary("抖音商城", "com.ss.android.ugc.livelite")),
-                engine.categorizePrimary("抖音商城", "com.ss.android.ugc.livelite"));
         List<String> chromeTags = engine.categorizeTags("Chrome", "com.android.chrome", null);
         check("Chrome -> [Google 앱, 브라우저]", chromeTags.equals(Arrays.asList("Google 앱", "브라우저")), chromeTags.toString());
 
         Map<String, List<String>> hints = new HashMap<>();
-        hints.put(wxItem.pkg, Collections.singletonList("소셜·메신저"));
+        hints.put(sampleItem.pkg, Collections.singletonList("소셜·메신저"));
         String hintPrompt = AiClient.buildPrompt(Arrays.asList("소셜·메신저", "브라우저"), "",
-                Collections.singletonList(wxItem), hints);
+                Collections.singletonList(sampleItem), hints);
         check("AI prompt carries high-confidence 알려진 hint and anti-misclassification rules",
                 hintPrompt.contains("|알려진:소셜·메신저") && hintPrompt.contains("Kromite")
                         && hintPrompt.contains("Eta Flat") && hintPrompt.contains("Lindo"),
                 hintPrompt);
 
         System.out.println("=== Expanded Offline Rules ===");
-        check("夸克网盘 -> 클라우드·저장소 (not 브라우저)",
-                "클라우드·저장소".equals(engine.categorizePrimary("夸克网盘", "com.quark.drive")),
-                engine.categorizePrimary("夸克网盘", "com.quark.drive"));
         check("Clash Meta -> VPN·프록시",
                 "VPN·프록시".equals(engine.categorizePrimary("Clash Meta", "com.github.metacubex.clash")),
                 engine.categorizePrimary("Clash Meta", "com.github.metacubex.clash"));
@@ -405,17 +484,11 @@ public class CoreLogicTest {
         check("Gopeed -> 도구",
                 "도구".equals(engine.categorizePrimary("Gopeed", "com.gopeed.app")),
                 engine.categorizePrimary("Gopeed", "com.gopeed.app"));
-        check("金铲铲之战 -> 게임",
-                "게임".equals(engine.categorizePrimary("金铲铲之战", "com.tencent.jkchess")),
-                engine.categorizePrimary("金铲铲之战", "com.tencent.jkchess"));
-        List<String> luckinTags = engine.categorizeTags("瑞幸咖啡", "com.lucky.luckyclient", null);
-        check("瑞幸咖啡 -> [외식·카페, 배달]", luckinTags.equals(Arrays.asList("외식·카페", "배달")), luckinTags.toString());
-        List<String> feishuTags = engine.categorizeTags("飞书", "com.ss.android.lark", null);
-        check("飞书 -> [업무·학습, 소셜·메신저]", feishuTags.equals(Arrays.asList("업무·학습", "소셜·메신저")), feishuTags.toString());
 
-        // Every Korean rule token must be usable inside an exception-less lookup without throwing
-        check("Korean rule engine has 28 categories incl. 기타",
-                engine.getCategoryCount() == 28 && engine.getDefaultCategories().contains("기타"),
+        check("Korean rule engine has 27 categories without 기타",
+                engine.getCategoryCount() == 27 && !engine.getDefaultCategories().contains("기타")
+                        && engine.getDefaultCategories().contains("도구")
+                        && engine.getDefaultCategories().contains("시스템"),
                 String.valueOf(engine.getCategoryCount()));
         check("isValidRulesJson accepts localized rules", RuleEngine.isValidRulesJson(rulesJson), "invalid");
 

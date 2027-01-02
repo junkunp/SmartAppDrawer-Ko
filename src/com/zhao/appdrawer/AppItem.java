@@ -15,7 +15,10 @@ public class AppItem {
     public String pinyinFull;
     public String pinyinInitials;
     public final Set<String> tags = new LinkedHashSet<>();
-    public String primaryCategory = "기타";
+    public String primaryCategory = RuleEngine.CAT_FALLBACK;
+    /** Android ApplicationInfo.category (API 26+), -1 when undefined. */
+    public int appCategory = RuleEngine.APP_CATEGORY_UNDEFINED;
+    public boolean systemApp;
     public boolean manualLocked;
     public boolean pinned;
     public boolean hidden;
@@ -48,14 +51,14 @@ public class AppItem {
             }
         }
         if (tags.isEmpty()) {
-            tags.add("기타");
+            tags.add(RuleEngine.CAT_FALLBACK);
         }
         primaryCategory = tags.iterator().next();
     }
 
     public void setSingleCategory(String category) {
         tags.clear();
-        String c = (category == null || category.trim().isEmpty()) ? "기타" : category.trim();
+        String c = (category == null || category.trim().isEmpty()) ? RuleEngine.CAT_FALLBACK : category.trim();
         tags.add(c);
         primaryCategory = c;
     }

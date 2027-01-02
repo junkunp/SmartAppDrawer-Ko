@@ -145,7 +145,7 @@ public class AiClient {
         }
         StringBuilder sb = new StringBuilder();
         sb.append("당신은 「완벽주의 성향의 게으른 사용자」를 위한 안드로이드 앱 정밀 분류 도우미입니다.\n");
-        sb.append("1.세분화 우선: 분류를 아끼려고 용도가 다른 앱을 「생활서비스」「도구」「기타」 같은 잡탕 분류에 밀어 넣지 마세요. ");
+        sb.append("1.세분화 우선: 분류를 아끼려고 용도가 다른 앱을 「생활서비스」「도구」 같은 잡탕 분류에 밀어 넣지 마세요. ");
         sb.append("앱이 1~2개뿐이어도 용도가 분명하면 정확한 세부 분류를 새로 만드세요(2~4글자 권장. 예: 배달, 외식·카페, 장보기·마트, 택배·배송, 공공·행정, 통신·공과금, 운동·건강, 취업·구인, 부동산·주거, 브라우저, 날씨, 클라우드, 독서, 예매, 차량제어, IT·커뮤니티, VPN·프록시, 비밀번호·보안, 가계부, 주식·펀드 등).\n");
         sb.append("2.중복 허용(한 앱에 여러 분류): 여러 상황에 걸치면 1~3개 태그를 반환하고 가장 핵심적인 것을 1번째에 두세요. 예: 카카오페이→[\"쇼핑·결제\",\"금융·은행\"], 카카오맵→[\"지도·교통\"], 네이버 지도→[\"지도·교통\"], Google Maps→[\"Google 앱\",\"지도·교통\"], 쿠팡→[\"쇼핑·결제\"]。\n");
         sb.append("3.의미가 같으면 기존 분류명을 재사용해 동의어가 갈라지지 않게 하세요(이미 「배달」이 있으면 「배달앱」을 새로 만들지 말고, 이미 「운동·건강」이 있으면 「건강」을 새로 만들지 말고, 이미 「쇼핑·결제」가 있으면 「쇼핑」을 새로 만들지 마세요).\n");
@@ -667,7 +667,8 @@ public class AiClient {
                     }
                 }
                 if (clean.size() > 1) {
-                    clean.remove(RuleEngine.CAT_OTHER);
+                    // Generic single-word categories stay only when they are the sole tag.
+                    clean.remove(RuleEngine.CAT_FALLBACK);
                 }
                 if (!clean.isEmpty()) {
                     List<String> limited = new ArrayList<>();
