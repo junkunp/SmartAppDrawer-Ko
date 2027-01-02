@@ -55,7 +55,7 @@
 内置 7 组开箱即用预设（均走标准 OpenAI 兼容协议，流式 SSE 输出 + 自动降级与四段连接诊断）：
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Gemini-gemini--3.1--flash--lite-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini" />
+  <img src="https://img.shields.io/badge/Gemini-gemini--3.5--flash--lite-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini" />
   <img src="https://img.shields.io/badge/DeepSeek-deepseek--chat-1E40AF?style=for-the-badge" alt="DeepSeek" />
   <img src="https://img.shields.io/badge/%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE-DashScope%20Qwen-6A38F5?style=for-the-badge&logo=alibabacloud&logoColor=white" alt="通义千问 DashScope" />
   <img src="https://img.shields.io/badge/%E7%A1%85%E5%9F%BA%E6%B5%81%E5%8A%A8-SiliconFlow-10B981?style=for-the-badge" alt="硅基流动 SiliconFlow" />
@@ -66,7 +66,7 @@
 
 | 服务商预设 | 默认模型 | 接口说明 |
 | :--- | :--- | :--- |
-| **Gemini** | `gemini-3.1-flash-lite` | Google OpenAI 兼容端点，自动适配 `reasoning_effort` 参数 |
+| **Gemini** | `gemini-3.5-flash-lite` | Google OpenAI 兼容端点，自动适配 `reasoning_effort` 参数 |
 | **DeepSeek** | `deepseek-chat` | 自动剥离 `<think>` 推理块与 Markdown 代码围栏 |
 | **通义千问 DashScope** | `qwen-turbo` | 阿里云兼容模式，响应快、中文应用识别稳 |
 | **硅基流动 SiliconFlow** | `Qwen/Qwen2.5-7B-Instruct` | 低延迟国内高速托管 |

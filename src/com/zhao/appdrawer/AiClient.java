@@ -59,7 +59,7 @@ public class AiClient {
             ""
     };
     public static final String[] PROVIDER_MODELS = {
-            "gemini-3.1-flash-lite",
+            "gemini-3.5-flash-lite",
             "deepseek-chat",
             "qwen-turbo",
             "Qwen/Qwen2.5-7B-Instruct",
@@ -161,8 +161,11 @@ public class AiClient {
 
     public static String preferredReasoningEffort(String baseUrl, String model) {
         if (!isGeminiOpenAiEndpoint(baseUrl)) return null;
-        if (model != null && model.toLowerCase(Locale.ROOT).contains("3.1-flash-lite")) {
-            return "minimal";
+        if (model != null) {
+            String lower = model.toLowerCase(Locale.ROOT);
+            if (lower.contains("3.5-flash-lite") || lower.contains("3.1-flash-lite")) {
+                return "minimal";
+            }
         }
         return "low";
     }

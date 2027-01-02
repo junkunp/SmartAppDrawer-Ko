@@ -302,7 +302,7 @@ final class DialogsController {
                 4, "https://modelscope.cn/my/myaccesstoken");
         addFreeProviderCard(box,
                 "3. Google Gemini(AI Studio)",
-                "공식 무료 한도 티어(gemini-3.1-flash-lite) 제공.",
+                "공식 무료 한도 티어(gemini-3.5-flash-lite) 제공.",
                 0, "https://aistudio.google.com/apikey");
         addFreeProviderCard(box,
                 "4. 로컬 Ollama(Key 불필요)",

@@ -26,7 +26,7 @@
 | **분류 목록(27개)** | 소셜·메신저, 배달, 외식·카페, 장보기·마트, 쇼핑·결제, 금융·은행, 지도·교통, 택배·배송, 공공·행정, 통신·공과금, 운동·건강, 취업·구인, 부동산·주거, IT·커뮤니티, 영상·음악, 브라우저, VPN·프록시, 비밀번호·보안, 클라우드·저장소, 사진·편집, 업무·학습, AI·생산성, 게임, 생활서비스, 도구, 시스템, Google 앱 |
 | **한 앱에 여러 태그** | 예: 카카오페이 → `쇼핑·결제` + `금융·은행`, 삼성월렛 → `금융·은행` + `쇼핑·결제`. |
 | **검색** | 앱 이름 부분 문자열, 한글 초성(`ㅋㅋㅇㅌ`), 패키지명, 분류명으로 검색하고 Enter로 첫 결과를 바로 실행합니다. |
-| **선택형 AI 분류** | Gemini · DeepSeek · Qwen DashScope · SiliconFlow · ModelScope · 로컬 Ollama · 사용자 지정 OpenAI 호환 주소를 지원합니다. API Key는 Android Keystore(AES-256-GCM)로 암호화 저장됩니다. |
+| **선택형 AI 분류** | Gemini(기본 모델 `gemini-3.5-flash-lite`) · DeepSeek · Qwen DashScope · SiliconFlow · ModelScope · 로컬 Ollama · 사용자 지정 OpenAI 호환 주소를 지원합니다. API Key는 Android Keystore(AES-256-GCM)로 암호화 저장됩니다. |
 | **디자인** | 심리스 그리드 / 배경 비침 / 순수 배경 / 미니멀 프리셋, 로컬 배경 흐림, 서드파티 아이콘팩, 라이트·다크 모드. |
 | **편의 기능** | 화면 가장자리 핸들, 빠른 설정 타일, 홈 화면 분류 위젯, 분류 이름 변경·병합·정렬·아이콘 변경, 백업/복원(JSON). |
 
@@ -56,11 +56,11 @@ export APP_KS_ALIAS="appdrawer"   # 선택, 기본값 appdrawer
 ./build.sh
 ```
 
-- 산출물: `dist/SmartAppDrawer-KO-v2.6.8-ko.3.apk`
+- 산출물: `dist/SmartAppDrawer-KO-v2.6.8-ko.4.apk`
 - `keystore/appdrawer-release.jks`가 없으면 로컬 서명 키를 자동 생성합니다. **`.jks`와 비밀번호는 절대 커밋하지 마세요.**
 - GitHub Actions(`.github/workflows/build-apk.yml`)가 `main` 브랜치에 푸시할 때마다 APK를 빌드해 Artifact와 Releases에 올립니다.
 - 규칙 검증: `python3 scripts/validate_rules.py assets/default_rules.json` (0 errors)
-- 핵심 로직 테스트: `tests/CoreLogicTest.java` (org.json 필요, 133개 검증)
+- 핵심 로직 테스트: `tests/CoreLogicTest.java` (org.json 필요, 134개 검증)
 
 ## 원본과의 차이 (한국어 포크 변경 내역)
 
@@ -70,7 +70,8 @@ export APP_KS_ALIAS="appdrawer"   # 선택, 기본값 appdrawer
 - 여러 앱 선택(일괄 분류): 길게 누르기 메뉴의 「여러 앱 선택」 또는 상단 「선택」 버튼으로 들어가 여러 앱을 체크한 뒤 「분류 이동」으로 한 번에 분류를 바꿉니다(전체 선택/해제, Back으로 취소).
 - 규칙 동기화·업데이트 확인 주소를 이 포크 저장소(`junkunp/SmartAppDrawer-KO`)로 변경
 - 앱 정렬에 한국어 로케일 적용, 기본 분류명 판별(`CategoryIcons`) 한국어 대응
-- `versionName`은 `2.6.8-ko.3` (원본 v2.6.8 기반)
+- Gemini 기본 모델을 `gemini-3.5-flash-lite`로 갱신(`reasoning_effort=minimal` 자동 적용)
+- `versionName`은 `2.6.8-ko.4` (원본 v2.6.8 기반)
 
 ## License
 

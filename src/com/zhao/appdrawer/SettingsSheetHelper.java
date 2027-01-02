@@ -698,7 +698,7 @@ final class SettingsSheetHelper {
         try {
             return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "2.6.8-ko.3";
+            return "2.6.8-ko.4";
         }
     }
 

@@ -413,8 +413,15 @@ public class CoreLogicTest {
                         && AiClient.shouldRetryOnException(new java.net.SocketTimeoutException("timeout")),
                 "retry policy mismatch");
 
-        check("Preferred reasoning effort minimal for gemini-3.1-flash-lite",
+        check("Gemini default model preset is gemini-3.5-flash-lite",
+                "gemini-3.5-flash-lite".equals(AiClient.PROVIDER_MODELS[0])
+                        && "https://generativelanguage.googleapis.com/v1beta/openai".equals(AiClient.PROVIDER_BASES[0]),
+                "gemini preset mismatch: " + AiClient.PROVIDER_MODELS[0]);
+
+        check("Preferred reasoning effort minimal for gemini-3.5-flash-lite",
                 "minimal".equals(AiClient.preferredReasoningEffort(
+                        "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"))
+                        && "minimal".equals(AiClient.preferredReasoningEffort(
                         "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.1-flash-lite"))
                         && "low".equals(AiClient.preferredReasoningEffort(
                         "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash"))

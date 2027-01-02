@@ -54,7 +54,7 @@
 
 | Preset | Default model | Notes |
 | :--- | :--- | :--- |
-| **Gemini** | `gemini-3.1-flash-lite` | Google OpenAI-compatible endpoint, auto-adapts `reasoning_effort` |
+| **Gemini** | `gemini-3.5-flash-lite` | Google OpenAI-compatible endpoint, auto-adapts `reasoning_effort` |
 | **DeepSeek** | `deepseek-chat` | Strips `<think>` blocks and Markdown fences automatically |
 | **Qwen (DashScope)** | `qwen-turbo` | Alibaba Cloud compatible mode, fast, strong on Chinese apps |
 | **SiliconFlow** | `Qwen/Qwen2.5-7B-Instruct` | Low-latency hosting |
